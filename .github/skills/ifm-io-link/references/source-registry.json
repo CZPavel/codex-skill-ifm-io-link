@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "generated_at": "2026-07-20",
   "policy": {
     "local_files": "hash and metadata only; raw files excluded from publication",
@@ -55,10 +55,12 @@
     }
   ],
   "online_sources": [
-    {"id": "IO-LINK-DOWNLOADS", "url": "https://io-link.com/downloads", "authority": "primary", "accessed_at": "2026-07-20", "covers": ["Package 2025", "IODD 1.1.5", "JSON Integration", "OPC UA Companion", "Security"]},
-    {"id": "IFM-IOT-CORE-GITHUB", "url": "https://github.com/ifm/iot-core", "authority": "primary", "accessed_at": "2026-07-20", "license": "Apache-2.0"},
-    {"id": "IFM-MONEO-MQTT-GITHUB", "url": "https://github.com/ifm/moneo-mqtt", "authority": "primary", "accessed_at": "2026-07-20", "license": "MIT OR Apache-2.0"},
-    {"id": "IFM-OPD100-EXAMPLE", "url": "https://github.com/ifm/python-opd100-example", "authority": "primary", "accessed_at": "2026-07-20", "license": "Apache-2.0"},
+    {"id": "IO-LINK-PACKAGE-2025", "url": "https://io-link.com/downloads", "authority": "primary", "accessed_at": "2026-07-20", "revision": "Package 2025 / IODD 1.1.5", "status": "review package observed on official download registry", "covers": ["Interface and System 1.1.5", "IODD 1.1.5", "JSON Integration", "OPC UA Companion", "Security"]},
+    {"id": "IO-LINK-SSP-1.2.1", "url": "https://io-link.com/downloads", "authority": "primary", "accessed_at": "2026-07-20", "revision": "Smart Sensor Profile 2nd Edition 1.2.1", "covers": ["MDC", "signed decimal scale exponent", "profile characteristic 0x800A"]},
+    {"id": "IO-LINK-BLOB-1.2.1", "url": "https://io-link.com/downloads", "authority": "primary", "accessed_at": "2026-07-20", "revision": "BLOB Transfer and Firmware Update 1.2.1", "limitation": "Defines generic transfer, not OPD101 dataset content."},
+    {"id": "IFM-IOT-CORE-GITHUB", "url": "https://github.com/ifm/iot-core/tree/b17fcba995ae799f30132adfd343621c6169d76c", "authority": "primary", "accessed_at": "2026-07-20", "commit": "b17fcba995ae799f30132adfd343621c6169d76c", "license": "Apache-2.0"},
+    {"id": "IFM-MONEO-MQTT-GITHUB", "url": "https://github.com/ifm/moneo-mqtt/tree/c3c91b8534cc9bda48eff0f4820256f885088731", "authority": "primary", "accessed_at": "2026-07-20", "commit": "c3c91b8534cc9bda48eff0f4820256f885088731", "license": "MIT OR Apache-2.0"},
+    {"id": "IFM-OPD100-EXAMPLE", "url": "https://github.com/ifm/python-opd100-example/tree/93cdad05bb96890582429ca14156ebba398297a2", "authority": "primary", "accessed_at": "2026-07-20", "commit": "93cdad05bb96890582429ca14156ebba398297a2", "license": "Apache-2.0", "limitation": "Verified example device IDs 1260 and 1276; not OPD101 device ID 1261."},
     {"id": "MONEO-API", "url": "https://api-docs.moneo.ifm/", "authority": "primary", "accessed_at": "2026-07-20"},
     {"id": "IFM-IO-LINK-IIOT", "url": "https://www.ifm.com/na/en/shared/io-link/system/io-link-for-iiot", "authority": "primary", "accessed_at": "2026-07-20"},
     {"id": "IFM-MONEO-CONFIGURE", "url": "https://www.ifm.com/us/en/shared/industry-4-0-moneo/products/configure", "authority": "primary", "accessed_at": "2026-07-20"},
@@ -69,7 +71,7 @@
   ],
   "known_gaps": [
     "The complete current AL1304 manual is not present in the local corpus.",
-    "The separate OPD101 352-point BLOB packet protocol is not present.",
+    "The BLOB 1.2.1 transfer profile is available, but the OPD101 352-point dataset content is not defined by the available primary source.",
     "No target master IP, firmware or read-only live capture was supplied.",
     "Security and authentication behavior must be rechecked against the deployed master firmware."
   ]

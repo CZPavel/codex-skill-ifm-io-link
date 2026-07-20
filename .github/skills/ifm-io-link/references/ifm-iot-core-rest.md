@@ -2,54 +2,35 @@
 
 ## Discovery first
 
-IFM masters expose a tree of structures, data, services and events. Addresses and security behavior vary by family and firmware. Start with `getidentity` and `gettree`; never assume that a path from another master exists.
+Addresses vary by family and firmware. Read `gettree`, preserve the logical service, typical path and actual uniquely discovered path. A write must not proceed with an unconfirmed hardcoded path.
 
-Typical POST request:
-
-```json
-{
-  "code": "request",
-  "cid": 4711,
-  "adr": "/iolinkmaster/port[1]/iolinkdevice/pdin/getdata"
-}
-```
-
-Typical success includes `code: 200` and `data.value`. Some firmware also supports direct GET. Use the exact endpoint required by the master, such as the root or `/addbatch`.
-
-## Common services
-
-| Purpose | Address or pattern |
-|---|---|
-| Tree | `gettree` |
-| Query | `/querytree` |
-| Multi-read | `/getdatamulti`, data `{"datatosend": [...]}` |
-| PDIn | `/iolinkmaster/port[n]/iolinkdevice/pdin/getdata` |
-| PDOut | `/iolinkmaster/port[n]/iolinkdevice/pdout/setdata` |
-| ISDU read | `/iolinkmaster/port[n]/iolinkdevice/iolreadacyclic` |
-| ISDU write | `/iolinkmaster/port[n]/iolinkdevice/iolwriteacyclic` |
-
-ISDU read data:
+Typical request:
 
 ```json
-{"index": 21, "subindex": 0}
+{"code":"request","cid":4711,"adr":"/iolinkmaster/port[1]/iolinkdevice/pdin/getdata"}
 ```
 
-PDOut write data:
+Verified implementations also use numeric `"code":10`. `--code-format auto` probes only read-only `gettree`; it never retries a write in another format.
 
-```json
-{"newvalue": "18"}
+Typical services include `gettree`, `/querytree`, `/getdatamulti`, PDIn/PDOut get/set and `iolreadacyclic`/`iolwriteacyclic`. Check HTTP status, parseable JSON, IoT Core `code`, expected data shape, value presence, hex and length.
+
+## Authentication and TLS
+
+- `none`: no authentication.
+- `ifm-json`: Base64 UTF-8 `auth.user` and `auth.passwd` in the request body as documented for applicable AL13/AL19 firmware.
+- `basic`: HTTP Basic header.
+- `bearer`: Bearer token header.
+
+Credentials come only from `IFM_IOT_USERNAME`, `IFM_IOT_PASSWORD` and `IFM_IOT_TOKEN`. Authenticated operation requires HTTPS. Standard CA validation is always active; use `--ca-file` for a plant CA. There is no insecure mode.
+
+## Read examples
+
+```powershell
+python scripts/ifm_iot_core_client.py --base-url https://master.example --ca-file plant-ca.pem --port 1 discover
+python scripts/ifm_iot_core_client.py --base-url https://master.example --port 1 identity
+python scripts/ifm_iot_core_client.py --base-url https://master.example --port 1 isdu-read 684
 ```
 
-ISDU write data:
+PDOut may be owned by an active PLC/fieldbus connection. Do not fight ownership or retry a rejected mutation. See `write-safety.md`.
 
-```json
-{"index": 684, "subindex": 0, "value": "01"}
-```
-
-## Response handling
-
-Separate HTTP errors from IoT Core `code`. Check expected data shape, hex syntax and length. Codes 4xx/5xx are protocol/service errors; the open-source IoT Core also reserves application errors in the 900 range. Treat missing identity fields or ambiguous `getdatamulti` shapes as failure.
-
-PDOut may be owned by an active PLC/fieldbus connection. Do not fight ownership or repeatedly retry a rejected write.
-
-Sources: `https://github.com/ifm/iot-core`, local AL13/AL19 startup packages, and exact master operating instructions listed in `source-registry.json`.
+Primary sources: exact AL1306 IoT Core manual, pinned `ifm/iot-core`, and the source registry.

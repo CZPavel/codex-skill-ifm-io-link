@@ -21,12 +21,14 @@ Before a mutation:
 
 - Obtain approval for the exact operation and target.
 - Verify vendor ID, device ID and product ID live.
-- Read and save the old value without overwriting an existing backup.
+- Read and save the old value without overwriting an existing backup. For write-only System Command index 2, explicitly record that no readable original exists and back up only declared related parameters.
 - Check whether a PLC/fieldbus owns PDOut or parameterization.
 - Use an isolated maintenance window and define a rollback.
-- Execute the smallest change, read it back, and record the result.
+- Execute the smallest change once, read it back where possible, compare normalized hex, and record the result.
 
 Never suggest disabling certificate validation as a permanent fix. Never log tokens or embed credentials in URLs.
+
+The executable gate and required flags are defined in `write-safety.md`.
 
 ## Diagnostic order
 

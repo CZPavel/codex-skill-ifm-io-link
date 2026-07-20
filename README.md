@@ -1,26 +1,26 @@
 # Codex Skill: IFM IO-Link
 
-Public Codex skill for evidence-driven work with IFM and generic IO-Link equipment. The primary path is IFM IoT Core REST/JSON and IODD-based decoding; moneo REST/MQTT is supported directly, while OPC UA and industrial fieldbuses are covered as integration choices.
+Public bilingual Codex skill for evidence-driven IFM and generic IO-Link work. Version 1.1.0 focuses on IODD model resolution, process-data decoding, IFM IoT Core REST and guarded writes. moneo REST/MQTT is implemented; OPC UA and industrial fieldbuses remain selection and integration references rather than protocol-stack implementations.
 
 ## Capabilities
 
-- Inspect IODD 1.1 XML or ZIP packages and generate machine-readable device profiles.
-- Decode signed, unsigned, Boolean and scaled PDIn/PDOut fields using IODD bit offsets.
-- Read IFM IoT Core identity, tree, process data and ISDU with bounded timeouts.
-- Gate PDOut and ISDU mutations behind dry-run, identity, confirmation and backup checks.
-- Query moneo topology and historical process data using a PAT from `MONEO_PAT`.
-- Use verified profiles for AL1304, AL1306, O1D110, OPD101 and DV2131.
+- Resolve IODD 1.1 XML/ZIP packages, multiple variants, localization, datatype/record references, conditional maps and engineering metadata.
+- Decode Integer, UInteger, Boolean, Float, String and OctetString fields with strict length, signedness, special-value and evidence handling.
+- Decode the verified sensor profiles O1D110, OPD101 and DV2131. AL1304/AL1306 are master integration references, **not** bundled machine profiles.
+- Read IFM IoT Core identity, live tree, process data and ISDU with TLS verification, bounded timeouts and environment-only authentication.
+- Gate PDOut, ISDU and declared System Commands behind static profile validation, live discovery, exact identity, confirmations, exclusive backup and readback.
+- Query moneo topology and historical data with a PAT from `MONEO_PAT`.
 
-The canonical skill is `.github/skills/ifm-io-link`. Raw IFM manuals, IODD archives, images and working notes are intentionally excluded from the public repository.
+The canonical skill is `.github/skills/ifm-io-link`. Raw manuals, IODD packages, images, macros and working notes are intentionally excluded from publication.
 
 ## Instalace / Installation
 
 ```powershell
 $Installer = Join-Path $env:USERPROFILE ".codex\skills\.system\skill-installer\scripts\install-skill-from-github.py"
-python $Installer --repo CZPavel/codex-skill-ifm-io-link --ref v1.0.0 --path .github/skills/ifm-io-link --name ifm-io-link
+python $Installer --repo CZPavel/codex-skill-ifm-io-link --ref v1.1.0 --path .github/skills/ifm-io-link --name ifm-io-link
 ```
 
-The installer requires that the destination does not already exist. Preserve any existing installation as a backup instead of deleting it as a first step.
+The installer refuses an existing destination. Move the old installation to a verified backup path; do not delete it as the first step.
 
 ## Validace / Validation
 
@@ -28,13 +28,14 @@ The installer requires that the destination does not already exist. Preserve any
 $Validator = Join-Path $env:USERPROFILE ".codex\skills\.system\skill-creator\scripts\quick_validate.py"
 python $Validator .github/skills/ifm-io-link
 python -m pip install -r requirements-dev.txt
+python -m compileall -q .github/skills/ifm-io-link/scripts
 python -m pytest -q
 ```
 
-Runtime scripts use only the Python 3.11+ standard library. Automated tests are offline and never contact or mutate industrial equipment.
+Runtime scripts require Python 3.11+ and use only the standard library. `pytest` and `jsonschema` are development-only dependencies. Automated tests are offline and never contact industrial equipment.
 
 ## Safety and licensing
 
-All writes are dry-run by default. Production writes require explicit approval, exact identity, a pre-read backup and rollback.
+Writes are dry-run by default. Applied writes require the exact profile and identity, a maintenance window, confirmation that no fieldbus owns the output, a new backup file and post-write verification. System Commands use a dedicated allowlist and never fake a pre-read of write-only index 2.
 
 Project code and original text are MIT licensed. IFM, IO-Link Community and other source documents retain their own terms and are referenced rather than redistributed.
