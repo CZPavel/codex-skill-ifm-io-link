@@ -1,5 +1,7 @@
 # IFM AL1304 and AL1306
 
+These are master integration references only. The bundled `device-profiles.json` contains no AL1304/AL1306 machine profile and must not be used as one.
+
 ## Shared DataLine pattern
 
 Both are PROFINET masters with IO-Link 1.1 and a separate IoT path, enabling PLC and IT access. Verify firmware, power topology, connector assignment, current budget, protection rating and supported security services on the exact article.

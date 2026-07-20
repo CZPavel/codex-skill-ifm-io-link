@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decode captured OPD100 profile frames without contacting or writing a device."""
+"""Classify OPD101 PDIn and decode verified OPD100 profile frames offline."""
 
 from __future__ import annotations
 
@@ -12,8 +12,10 @@ from pathlib import Path
 from typing import Any
 
 from common import EXIT_SAFETY, ToolError, emit, envelope, fail
+from decode_process_data import normalize_hex
 
 FRAME_BYTES = 32
+OPD101_PDIN_BYTES = 20
 FRAME_COUNT = 24
 SUPPORTED_DEVICE_IDS = {1260, 1276}
 TYPE_LIVE_X = 1
@@ -23,6 +25,49 @@ TYPE_REFERENCE_Z = 4
 SCALE = 0.00244
 X_OFFSET = -79.93318
 SOURCE_URL = "https://github.com/ifm/python-opd100-example"
+
+
+def classify_frame(value: str, *, device_id: int | None = None) -> dict[str, Any]:
+    """Classify by length without claiming an unverified OPD101 BLOB format."""
+    normalized = normalize_hex(value)
+    byte_length = len(normalized) // 2
+    result: dict[str, Any] = {
+        "byte_length": byte_length,
+        "raw_hex": normalized,
+        "device_id": device_id,
+    }
+    if byte_length == OPD101_PDIN_BYTES:
+        result.update(
+            {
+                "classification": "opd101_pdin",
+                "accepted_as_opd101_pdin": device_id in {None, 1261},
+                "evidence": "official_iodd",
+            }
+        )
+    elif byte_length == FRAME_BYTES:
+        marker = int(normalized[-2:], 16)
+        result.update(
+            {
+                "classification": "possible_opd100_style_frame",
+                "frame_type": marker >> 5,
+                "frame_number": marker & 0x1F,
+                "accepted_as_opd101_pdin": False,
+                "evidence": "derived",
+                "warning": (
+                    "Length and final-byte bit pattern resemble the open OPD100 "
+                    "example only. They do not define OPD101 BLOB content."
+                ),
+            }
+        )
+    else:
+        result.update(
+            {
+                "classification": "unknown",
+                "accepted_as_opd101_pdin": False,
+                "evidence": "derived",
+            }
+        )
+    return result
 
 
 def load_frames(path: Path) -> list[bytes]:
@@ -119,14 +164,39 @@ def parser() -> argparse.ArgumentParser:
     decode.add_argument("--x-frames", type=Path, required=True)
     decode.add_argument("--z-frames", type=Path, required=True)
     decode.add_argument("--reference", action="store_true")
+    classify = commands.add_parser("classify")
+    classify.add_argument("hex", help="Single captured frame or PDIn value")
+    classify.add_argument("--device-id", type=int)
     return result
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
-    operation = "decode_opd_profile_frames"
+    operation = (
+        "classify_opd_frame" if args.command == "classify" else "decode_opd_profile_frames"
+    )
     target = {"device_id": args.device_id}
     try:
+        if args.command == "classify":
+            data = classify_frame(args.hex, device_id=args.device_id)
+            emit(
+                envelope(
+                    ok=True,
+                    operation=operation,
+                    target=target,
+                    identity=(
+                        {"vendor_id": 310, "device_id": args.device_id}
+                        if args.device_id is not None
+                        else None
+                    ),
+                    data=data,
+                    diagnostics=[
+                        "Classification is offline and never sends process output."
+                    ],
+                    sources=[SOURCE_URL],
+                )
+            )
+            return 0
         if args.device_id not in SUPPORTED_DEVICE_IDS:
             raise ToolError(
                 "This frame protocol is verified only for OPD100 example device IDs "

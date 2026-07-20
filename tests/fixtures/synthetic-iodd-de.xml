@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT-licensed localization fixture. -->
+<ExternalTextDocument xmlns="http://www.io-link.com/IODD/2010/10">
+  <ExternalTextCollection>
+    <Language xml:lang="de">
+      <Text id="TI_Product1" value="SYNTH-1-DE"/>
+      <Text id="TI_Value" value="Messwert"/>
+    </Language>
+  </ExternalTextCollection>
+</ExternalTextDocument>

@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -21,13 +21,21 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m compileall -q .github/skills/ifm-io-link/scripts
       - run: python -m pytest -q
-      - name: Validate skill metadata
+      - name: Check out pinned official skill validator
+        uses: actions/checkout@v7
+        with:
+          repository: openai/skills
+          ref: 49f948faa9258a0c61caceaf225e179651397431
+          path: .validation/openai-skills
+      - name: Run official quick validation
         run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          text = Path(".github/skills/ifm-io-link/SKILL.md").read_text(encoding="utf-8")
-          assert text.startswith("---\n")
-          assert re.search(r"^name: ifm-io-link$", text, re.MULTILINE)
-          assert re.search(r"^description: .{40,}$", text, re.MULTILINE)
-          PY
+          python .validation/openai-skills/skills/.system/skill-creator/scripts/quick_validate.py .github/skills/ifm-io-link
+      - name: Smoke-test CLIs from a different working directory
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/.github/skills/ifm-io-link/scripts/decode_process_data.py" \
+            "$GITHUB_WORKSPACE/.github/skills/ifm-io-link/references/device-profiles.json" \
+            OPD101 005A0000005F000001F4FB00FF06FB00007DFB02
+          python "$GITHUB_WORKSPACE/.github/skills/ifm-io-link/scripts/opd_profile_frames.py" \
+            classify --device-id 1261 005A0000005F000001F4FB00FF06FB00007DFB02

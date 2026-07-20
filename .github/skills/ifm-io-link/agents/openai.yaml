@@ -1,4 +1,4 @@
 interface:
-  display_name: "IFM IO-Link Integration"
-  short_description: "Safe IFM REST, IODD, moneo and IO-Link workflows"
-  default_prompt: "Use $ifm-io-link to inspect an IODD and build a safe IFM IoT Core REST workflow."
+  display_name: "IFM & IO-Link Integration"
+  short_description: "Resolve IODD, decode data, and guard IFM REST writes"
+  default_prompt: "Use $ifm-io-link to resolve the exact IODD, decode IO-Link data with evidence, and build a discovery-first IFM IoT Core workflow."

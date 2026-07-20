@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+import jsonschema
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / ".github" / "skills" / "ifm-io-link"
 
@@ -45,6 +47,31 @@ def test_profiles_have_required_contract():
             "special_values",
             "sources",
         } <= profile.keys()
+
+
+def test_all_published_profiles_validate_against_json_schema():
+    schema = json.loads(
+        (SKILL / "references" / "device-profile.schema.json").read_text(encoding="utf-8")
+    )
+    document = json.loads(
+        (SKILL / "references" / "device-profiles.json").read_text(encoding="utf-8")
+    )
+    jsonschema.Draft202012Validator.check_schema(schema)
+    jsonschema.Draft202012Validator(schema).validate(document)
+
+
+def test_bundled_profiles_and_opd101_index_contract_are_precise():
+    document = json.loads(
+        (SKILL / "references" / "device-profiles.json").read_text(encoding="utf-8")
+    )
+    products = {item["identity"]["product_id"]: item for item in document["profiles"]}
+    assert set(products) == {"O1D110", "OPD101", "DV2131"}
+    opd = products["OPD101"]
+    indices = {item["index"] for item in opd["variables"]}
+    assert {49, 684, 2201, 2202, 2203, 2204, 2207, 2208, 2209} <= indices
+    assert set(range(2220, 2230)) <= indices
+    assert 2205 not in indices
+    assert 2206 not in indices
 
 
 def test_gitignore_protects_local_corpus_and_codex_state():

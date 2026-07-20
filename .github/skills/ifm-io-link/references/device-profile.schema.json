@@ -1,21 +1,68 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/CZPavel/codex-skill-ifm-io-link/device-profile.schema.json",
-  "title": "IO-Link Device Profile",
-  "type": "object",
-  "required": [
-    "schema_version",
-    "identity",
-    "iodd_revision",
-    "process_data",
-    "variables",
-    "events",
-    "special_values",
-    "sources"
+  "title": "IO-Link Device Profile or Profile Collection",
+  "oneOf": [
+    {"$ref": "#/$defs/profile"},
+    {"$ref": "#/$defs/collection"}
   ],
-  "properties": {
-    "schema_version": {
-      "type": "string"
+  "$defs": {
+    "collection": {
+      "type": "object",
+      "required": ["schema_version", "profiles"],
+      "properties": {
+        "schema_version": {"enum": ["1.0.0", "1.1.0"]},
+        "profiles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/profile"}
+        }
+      },
+      "additionalProperties": true
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "identity",
+        "iodd_revision",
+        "process_data",
+        "variables",
+        "events",
+        "special_values",
+        "sources"
+      ],
+      "properties": {
+        "schema_version": {"enum": ["1.0.0", "1.1.0"]},
+        "identity": {"$ref": "#/$defs/identity"},
+        "iodd_revision": {
+          "type": "object",
+          "required": ["profile_revision", "document_version", "release_date"],
+          "properties": {
+            "profile_revision": {"type": ["string", "null"]},
+            "document_version": {"type": ["string", "null"]},
+            "release_date": {"type": ["string", "null"]},
+            "language": {"type": ["string", "null"]}
+          },
+          "additionalProperties": true
+        },
+        "process_data": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/process"}
+        },
+        "variables": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/variable"}
+        },
+        "system_commands": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/system_command"}
+        },
+        "events": {"type": "array", "items": {"type": "object"}},
+        "special_values": {"type": "object"},
+        "sources": {"type": "array", "items": {"type": ["object", "string"]}}
+      },
+      "additionalProperties": true
     },
     "identity": {
       "type": "object",
@@ -29,50 +76,157 @@
       },
       "additionalProperties": true
     },
-    "iodd_revision": {
+    "condition": {
       "type": "object",
-      "required": ["profile_revision", "document_version", "release_date"],
+      "required": ["variable_id", "equals"],
+      "properties": {
+        "variable_id": {"type": "string"},
+        "index": {"type": ["integer", "null"], "minimum": 0},
+        "subindex": {"type": "integer", "minimum": 0},
+        "equals": {},
+        "evidence": {"type": "string"}
+      },
       "additionalProperties": true
     },
-    "process_data": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["id", "direction", "bit_length", "fields"],
-        "properties": {
-          "id": {"type": "string"},
-          "direction": {"enum": ["in", "out"]},
-          "bit_length": {"type": "integer", "minimum": 1},
-          "condition": {"type": ["object", "null"]},
-          "fields": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["id", "bit_offset", "bit_length", "type"],
-              "properties": {
-                "id": {"type": "string"},
-                "name": {"type": ["string", "null"]},
-                "bit_offset": {"type": "integer", "minimum": 0},
-                "bit_length": {"type": "integer", "minimum": 1},
-                "type": {"type": "string"},
-                "signed": {"type": "boolean"},
-                "scale": {"type": "number"},
-                "offset": {"type": "number"},
-                "unit": {"type": "string"},
-                "enumerations": {"type": "object"},
-                "special_values": {"type": "object"}
-              },
-              "additionalProperties": true
-            }
+    "engineering": {
+      "type": "object",
+      "required": ["model"],
+      "properties": {
+        "model": {"enum": ["linear", "decimal_exponent", "unresolved"]},
+        "status": {"type": "string"},
+        "evidence_level": {"type": "string"},
+        "evidence": {"type": "string"},
+        "gradient": {"type": ["number", "null"]},
+        "offset": {"type": ["number", "null"]},
+        "unit_code": {"type": ["integer", "null"]},
+        "unit": {"type": ["string", "null"]},
+        "base_unit_code": {"type": ["integer", "null"]},
+        "base_unit": {"type": ["string", "null"]},
+        "display_to_base": {"type": ["number", "null"]},
+        "display_format": {"type": ["string", "null"]},
+        "source_ids": {"type": "array", "items": {"type": "string"}},
+        "scale_exponent": {
+          "type": ["object", "null"],
+          "properties": {
+            "bit_offset": {"type": "integer", "minimum": 0},
+            "bit_length": {"type": "integer", "minimum": 1},
+            "signed": {"type": "boolean"},
+            "expected": {"type": ["integer", "null"]}
+          },
+          "required": ["bit_offset", "bit_length"],
+          "additionalProperties": true
+        },
+        "option_status": {
+          "type": ["object", "null"],
+          "properties": {
+            "bit_offset": {"type": "integer", "minimum": 0},
+            "bit_length": {"type": "integer", "minimum": 1}
+          },
+          "required": ["bit_offset", "bit_length"],
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "field": {
+      "type": "object",
+      "required": ["id", "bit_offset", "bit_length", "type"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": ["string", "null"]},
+        "bit_offset": {"type": "integer", "minimum": 0},
+        "bit_length": {"type": "integer", "minimum": 1},
+        "type": {"type": "string"},
+        "signed": {"type": "boolean"},
+        "scale": {"type": "number"},
+        "offset": {"type": "number"},
+        "unit": {"type": "string"},
+        "engineering": {"$ref": "#/$defs/engineering"},
+        "enumerations": {"type": "object"},
+        "special_values": {"type": "object"}
+      },
+      "additionalProperties": true
+    },
+    "process": {
+      "type": "object",
+      "required": ["id", "direction", "bit_length", "fields"],
+      "properties": {
+        "id": {"type": "string"},
+        "direction": {"enum": ["in", "out"]},
+        "bit_length": {"type": "integer", "minimum": 1},
+        "condition": {
+          "oneOf": [
+            {"type": "null"},
+            {"$ref": "#/$defs/condition"}
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/field"}
+        }
+      },
+      "additionalProperties": true
+    },
+    "variable_member": {
+      "type": "object",
+      "required": ["subindex", "type"],
+      "properties": {
+        "subindex": {"type": "integer", "minimum": 1},
+        "bit_offset": {"type": ["integer", "null"], "minimum": 0},
+        "bit_length": {"type": ["integer", "null"], "minimum": 1},
+        "type": {"type": "string"},
+        "access": {"type": ["string", "null"]},
+        "name": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "variable": {
+      "type": "object",
+      "required": ["index", "name", "access", "type"],
+      "properties": {
+        "id": {"type": "string"},
+        "index": {"type": "integer", "minimum": 0},
+        "subindex": {"type": "integer", "minimum": 0},
+        "name": {"type": ["string", "null"]},
+        "access": {"type": ["string", "null"]},
+        "type": {"type": "string"},
+        "bit_length": {"type": ["integer", "null"], "minimum": 1},
+        "members": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/variable_member"}
+        }
+      },
+      "additionalProperties": true
+    },
+    "system_command": {
+      "type": "object",
+      "required": ["value", "meaning", "risk_class"],
+      "properties": {
+        "value": {"type": "integer", "minimum": 0, "maximum": 255},
+        "meaning": {"type": "string"},
+        "risk_class": {
+          "enum": [
+            "transient",
+            "persistent",
+            "destructive",
+            "persistent_or_destructive"
+          ]
+        },
+        "backup_parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index"],
+            "properties": {
+              "index": {"type": "integer", "minimum": 0},
+              "subindex": {"type": "integer", "minimum": 0}
+            },
+            "additionalProperties": false
           }
         },
-        "additionalProperties": true
-      }
-    },
-    "variables": {"type": "array"},
-    "events": {"type": "array"},
-    "special_values": {"type": "object"},
-    "sources": {"type": "array"}
-  },
-  "additionalProperties": true
+        "rollback": {"type": "string"}
+      },
+      "additionalProperties": true
+    }
+  }
 }
