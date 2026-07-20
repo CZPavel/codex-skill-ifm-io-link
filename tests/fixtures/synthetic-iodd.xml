@@ -1,61 +1,121 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT-licensed IODD-like fixture. It contains no vendor material. -->
 <IODevice xmlns="http://www.io-link.com/IODD/2010/10"
-          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:schemaLocation="http://www.io-link.com/IODD/2010/10 IODD1.1.xsd">
-  <DocumentInfo version="V1.0-test" releaseDate="2026-01-01" copyright="Synthetic MIT fixture"/>
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DocumentInfo version="V1.1-test" releaseDate="2026-07-20" copyright="MIT fixture"/>
   <ProfileHeader>
     <ProfileIdentification>IO Device Profile</ProfileIdentification>
+    <ProfileRevision>1.1</ProfileRevision>
   </ProfileHeader>
   <DeviceIdentity vendorId="999" vendorName="Fixture Vendor" deviceId="123">
     <DeviceName textId="TI_DeviceName"/>
     <DeviceVariantCollection>
-      <DeviceVariant productId="SYNTH-1">
-        <Name textId="TI_ProductName"/>
-      </DeviceVariant>
+      <DeviceVariant productId="SYNTH-1"><Name textId="TI_Product1"/></DeviceVariant>
+      <DeviceVariant productId="SYNTH-2"><Name textId="TI_Product2"/></DeviceVariant>
     </DeviceVariantCollection>
   </DeviceIdentity>
+  <DatatypeCollection>
+    <Datatype id="DT_Value" xsi:type="IntegerT" bitLength="8">
+      <ValueRange lowerValue="-100" upperValue="100"/>
+      <SingleValue value="-128"><Name textId="TI_NoData"/></SingleValue>
+    </Datatype>
+    <Datatype id="DT_Status" xsi:type="UIntegerT" bitLength="4">
+      <SingleValue value="0"><Name textId="TI_OK"/></SingleValue>
+      <SingleValue value="1"><Name textId="TI_Warn"/></SingleValue>
+    </Datatype>
+    <Datatype id="DT_PDIn" xsi:type="RecordT" bitLength="12" subindexAccessSupported="false">
+      <RecordItem bitOffset="4" subindex="1">
+        <DatatypeRef datatypeId="DT_Value"/>
+        <Name textId="TI_Value"/>
+      </RecordItem>
+      <RecordItem bitOffset="0" subindex="2">
+        <DatatypeRef datatypeId="DT_Status"/>
+        <Name textId="TI_Status"/>
+      </RecordItem>
+    </Datatype>
+    <Datatype id="DT_Inner" xsi:type="RecordT" bitLength="8">
+      <RecordItem bitOffset="0" subindex="1" accessRightRestriction="rw">
+        <SimpleDatatype xsi:type="UIntegerT" bitLength="8"/>
+        <Name textId="TI_Inner"/>
+      </RecordItem>
+    </Datatype>
+    <Datatype id="DT_Outer" xsi:type="RecordT" bitLength="16">
+      <RecordItem bitOffset="8" subindex="1" accessRightRestriction="ro">
+        <DatatypeRef datatypeId="DT_Inner"/>
+        <Name textId="TI_Outer"/>
+      </RecordItem>
+      <RecordItem bitOffset="0" subindex="2" accessRightRestriction="ro">
+        <SimpleDatatype xsi:type="VendorOpaqueT" bitLength="8"/>
+        <Name textId="TI_Unknown"/>
+      </RecordItem>
+    </Datatype>
+  </DatatypeCollection>
   <VariableCollection>
+    <StdVariableRef id="V_SystemCommand">
+      <SingleValue value="130"><Name textId="TI_Factory"/></SingleValue>
+      <SingleValue value="222"><Name textId="TI_Flash"/></SingleValue>
+    </StdVariableRef>
     <Variable id="V_Mode" index="100" accessRights="rw" defaultValue="0">
-      <Datatype xsi:type="UIntegerT" bitLength="8"/>
+      <Datatype xsi:type="UIntegerT" bitLength="8">
+        <SingleValue value="0"><Name textId="TI_Mode0"/></SingleValue>
+        <SingleValue value="1"><Name textId="TI_Mode1"/></SingleValue>
+      </Datatype>
       <Name textId="TI_Mode"/>
+    </Variable>
+    <Variable id="V_Record" index="200" accessRights="ro">
+      <DatatypeRef datatypeId="DT_Outer"/>
+      <Name textId="TI_Record"/>
     </Variable>
   </VariableCollection>
   <ProcessDataCollection>
-    <ProcessData id="PD">
-      <ProcessDataIn id="SynthIn" bitLength="12">
-        <Datatype xsi:type="RecordT" bitLength="12" subindexAccessSupported="false">
-          <RecordItem bitOffset="4" subindex="1">
-            <SimpleDatatype xsi:type="IntegerT" bitLength="8">
-              <SingleValue value="-128"><Name textId="TI_NoData"/></SingleValue>
-            </SimpleDatatype>
-            <Name textId="TI_Value"/>
-          </RecordItem>
-          <RecordItem bitOffset="0" subindex="2">
-            <SimpleDatatype xsi:type="UIntegerT" bitLength="4">
-              <SingleValue value="0"><Name textId="TI_OK"/></SingleValue>
-              <SingleValue value="1"><Name textId="TI_Warn"/></SingleValue>
-            </SimpleDatatype>
-            <Name textId="TI_Status"/>
-          </RecordItem>
-        </Datatype>
+    <ProcessData id="PD0">
+      <Condition variableId="V_Mode" value="0"/>
+      <ProcessDataIn id="SynthIn0" bitLength="12">
+        <DatatypeRef datatypeId="DT_PDIn"/>
+        <Name textId="TI_PDIn"/>
+      </ProcessDataIn>
+    </ProcessData>
+    <ProcessData id="PD1">
+      <Condition variableId="V_Mode" value="1"/>
+      <ProcessDataIn id="SynthIn1" bitLength="12">
+        <DatatypeRef datatypeId="DT_PDIn"/>
         <Name textId="TI_PDIn"/>
       </ProcessDataIn>
     </ProcessData>
   </ProcessDataCollection>
+  <UserInterface>
+    <MenuCollection>
+      <Menu id="M_Process">
+        <VariableRef variableId="V_Mode"/>
+        <RecordItemRef variableId="V_ProcessDataInput" subindex="1"
+                       unitCode="1013" gradient="0.5" offset="1"
+                       displayFormat="Dec.1"/>
+      </Menu>
+    </MenuCollection>
+  </UserInterface>
   <EventCollection>
     <Event code="4660" type="Warning"><Name textId="TI_Event"/></Event>
   </EventCollection>
   <ExternalTextCollection>
     <PrimaryLanguage xml:lang="en">
       <Text id="TI_DeviceName" value="Synthetic Device"/>
-      <Text id="TI_ProductName" value="SYNTH-1"/>
+      <Text id="TI_Product1" value="SYNTH-1"/>
+      <Text id="TI_Product2" value="SYNTH-2"/>
       <Text id="TI_Mode" value="Mode"/>
+      <Text id="TI_Mode0" value="Mode zero"/>
+      <Text id="TI_Mode1" value="Mode one"/>
       <Text id="TI_Value" value="Signed value"/>
       <Text id="TI_Status" value="Status"/>
       <Text id="TI_PDIn" value="Synthetic input"/>
       <Text id="TI_NoData" value="NoData"/>
       <Text id="TI_OK" value="OK"/>
       <Text id="TI_Warn" value="Warning"/>
+      <Text id="TI_Inner" value="Nested member"/>
+      <Text id="TI_Outer" value="Nested record"/>
+      <Text id="TI_Unknown" value="Unknown type"/>
+      <Text id="TI_Record" value="Record variable"/>
+      <Text id="TI_Factory" value="Restore Factory Settings"/>
+      <Text id="TI_Flash" value="Flash On"/>
       <Text id="TI_Event" value="Synthetic event"/>
     </PrimaryLanguage>
   </ExternalTextCollection>

@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "profiles": [
     {
-      "schema_version": "1.0.0",
+      "schema_version": "1.1.0",
       "identity": {
         "vendor_id": 310,
         "vendor_name": "ifm electronic gmbh",
@@ -13,7 +13,8 @@
       "iodd_revision": {
         "profile_revision": "1.1",
         "document_version": "V1.3.14.4",
-        "release_date": "2024-11-19"
+        "release_date": "2024-11-19",
+        "language": "en"
       },
       "process_data": [
         {
@@ -28,8 +29,16 @@
               "bit_length": 16,
               "type": "IntegerT",
               "signed": true,
-              "scale": 1,
-              "unit": "mm",
+              "engineering": {
+                "model": "linear",
+                "gradient": 1,
+                "offset": 0,
+                "unit_code": 1013,
+                "unit": "mm",
+                "display_format": "Dec.0",
+                "evidence_level": "official_default_display",
+                "source_ids": ["LOCAL-O1D110-IODD"]
+              },
               "special_values": {
                 "-32760": "underload",
                 "32760": "overload",
@@ -43,8 +52,16 @@
               "bit_length": 16,
               "type": "IntegerT",
               "signed": true,
-              "scale": 1,
-              "unit": "%",
+              "engineering": {
+                "model": "linear",
+                "gradient": 1,
+                "offset": 0,
+                "unit_code": 1342,
+                "unit": "%",
+                "display_format": "Dec.0",
+                "evidence_level": "official",
+                "source_ids": ["LOCAL-O1D110-IODD"]
+              },
               "special_values": {
                 "-32760": "underload",
                 "32760": "overload",
@@ -66,30 +83,16 @@
                 "4": "Failure"
               }
             },
-            {
-              "id": "out2",
-              "name": "OUT2",
-              "bit_offset": 1,
-              "bit_length": 1,
-              "type": "BooleanT",
-              "signed": false
-            },
-            {
-              "id": "out1",
-              "name": "OUT1",
-              "bit_offset": 0,
-              "bit_length": 1,
-              "type": "BooleanT",
-              "signed": false
-            }
+            {"id": "out2", "name": "OUT2", "bit_offset": 1, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "out1", "name": "OUT1", "bit_offset": 0, "bit_length": 1, "type": "BooleanT", "signed": false}
           ]
         }
       ],
       "variables": [
-        {"index": 2, "subindex": 0, "name": "System Command", "access": "wo", "type": "UIntegerT", "bit_length": 8},
-        {"index": 580, "subindex": 0, "name": "OU1", "access": "rw", "type": "UIntegerT", "bit_length": 8},
-        {"index": 590, "subindex": 0, "name": "OU2", "access": "rw", "type": "UIntegerT", "bit_length": 8}
+        {"id": "V_OU1", "index": 580, "subindex": 0, "name": "OU1", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"id": "V_OU2", "index": 590, "subindex": 0, "name": "OU2", "access": "rw", "type": "UIntegerT", "bit_length": 8}
       ],
+      "system_commands": [],
       "events": [
         {"code": 36004, "name": "Plausibility error", "type": "Warning"},
         {"code": 36016, "name": "NEAR - Object too close to sensor", "type": "Warning"},
@@ -111,16 +114,11 @@
           "name": "ifm-00060B-20241119-IODD1.1.xml",
           "sha256": "ffd4a1ba2bcd4a8d5040e932d6d86109caa1243849faf753074433cb723b1688",
           "redistribution": "excluded"
-        },
-        {
-          "id": "WEB-O1D110",
-          "type": "official_web",
-          "url": "https://www.ifm.com/cz/cs/product/O1D110"
         }
       ]
     },
     {
-      "schema_version": "1.0.0",
+      "schema_version": "1.1.0",
       "identity": {
         "vendor_id": 310,
         "vendor_name": "ifm electronic gmbh",
@@ -131,7 +129,8 @@
       "iodd_revision": {
         "profile_revision": "1.1",
         "document_version": "V1.3.69.105985",
-        "release_date": "2021-11-22"
+        "release_date": "2021-11-22",
+        "language": "en"
       },
       "process_data": [
         {
@@ -139,11 +138,124 @@
           "direction": "in",
           "bit_length": 160,
           "fields": [
-            {"id": "matching_value", "name": "Matching value", "bit_offset": 144, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 1, "unit": "%"},
-            {"id": "profile_condition", "name": "Profile condition", "bit_offset": 112, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 1, "unit": "%"},
-            {"id": "object_height", "name": "Object height", "bit_offset": 80, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 0.01, "unit": "mm", "special_values": {"32764": "NoData"}},
-            {"id": "displacement_x", "name": "Displacement in X", "bit_offset": 48, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 0.01, "unit": "mm", "special_values": {"32764": "NoData"}},
-            {"id": "displacement_z", "name": "Displacement in Z", "bit_offset": 16, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 0.01, "unit": "mm", "special_values": {"32764": "NoData"}},
+            {
+              "id": "matching_value",
+              "name": "Matching value",
+              "bit_offset": 144,
+              "bit_length": 16,
+              "type": "IntegerT",
+              "signed": true,
+              "engineering": {
+                "model": "decimal_exponent",
+                "gradient": 1,
+                "offset": 0,
+                "unit_code": 1342,
+                "unit": "%",
+                "base_unit_code": 1342,
+                "base_unit": "%",
+                "display_to_base": 1,
+                "display_format": "Dec.0",
+                "scale_exponent": {"bit_offset": 136, "bit_length": 8, "signed": true, "expected": 0},
+                "option_status": {"bit_offset": 128, "bit_length": 8},
+                "evidence_level": "official_plus_profile_derived",
+                "source_ids": ["LOCAL-OPD101-IODD", "IO-LINK-SSP-1.2.1"]
+              }
+            },
+            {
+              "id": "profile_condition",
+              "name": "Profile condition",
+              "bit_offset": 112,
+              "bit_length": 16,
+              "type": "IntegerT",
+              "signed": true,
+              "engineering": {
+                "model": "decimal_exponent",
+                "gradient": 1,
+                "offset": 0,
+                "unit_code": 1342,
+                "unit": "%",
+                "base_unit_code": 1342,
+                "base_unit": "%",
+                "display_to_base": 1,
+                "display_format": "Dec.0",
+                "scale_exponent": {"bit_offset": 104, "bit_length": 8, "signed": true, "expected": 0},
+                "option_status": {"bit_offset": 96, "bit_length": 8},
+                "evidence_level": "official_plus_profile_derived",
+                "source_ids": ["LOCAL-OPD101-IODD", "IO-LINK-SSP-1.2.1"]
+              }
+            },
+            {
+              "id": "object_height",
+              "name": "Object height",
+              "bit_offset": 80,
+              "bit_length": 16,
+              "type": "IntegerT",
+              "signed": true,
+              "engineering": {
+                "model": "decimal_exponent",
+                "gradient": 0.01,
+                "offset": 0,
+                "unit_code": 1013,
+                "unit": "mm",
+                "base_unit_code": 1010,
+                "base_unit": "m",
+                "display_to_base": 0.001,
+                "display_format": "Dec.2",
+                "scale_exponent": {"bit_offset": 72, "bit_length": 8, "signed": true, "expected": -5},
+                "option_status": {"bit_offset": 64, "bit_length": 8},
+                "evidence_level": "official_plus_profile_derived",
+                "source_ids": ["LOCAL-OPD101-IODD", "IO-LINK-SSP-1.2.1"]
+              },
+              "special_values": {"32764": "NoData"}
+            },
+            {
+              "id": "displacement_x",
+              "name": "Displacement in X",
+              "bit_offset": 48,
+              "bit_length": 16,
+              "type": "IntegerT",
+              "signed": true,
+              "engineering": {
+                "model": "decimal_exponent",
+                "gradient": 0.01,
+                "offset": 0,
+                "unit_code": 1013,
+                "unit": "mm",
+                "base_unit_code": 1010,
+                "base_unit": "m",
+                "display_to_base": 0.001,
+                "display_format": "Dec.2",
+                "scale_exponent": {"bit_offset": 40, "bit_length": 8, "signed": true, "expected": -5},
+                "option_status": {"bit_offset": 32, "bit_length": 8},
+                "evidence_level": "official_plus_profile_derived",
+                "source_ids": ["LOCAL-OPD101-IODD", "IO-LINK-SSP-1.2.1"]
+              },
+              "special_values": {"32764": "NoData"}
+            },
+            {
+              "id": "displacement_z",
+              "name": "Displacement in Z",
+              "bit_offset": 16,
+              "bit_length": 16,
+              "type": "IntegerT",
+              "signed": true,
+              "engineering": {
+                "model": "decimal_exponent",
+                "gradient": 0.01,
+                "offset": 0,
+                "unit_code": 1013,
+                "unit": "mm",
+                "base_unit_code": 1010,
+                "base_unit": "m",
+                "display_to_base": 0.001,
+                "display_format": "Dec.2",
+                "scale_exponent": {"bit_offset": 8, "bit_length": 8, "signed": true, "expected": -5},
+                "option_status": {"bit_offset": 0, "bit_length": 8},
+                "evidence_level": "official_plus_profile_derived",
+                "source_ids": ["LOCAL-OPD101-IODD", "IO-LINK-SSP-1.2.1"]
+              },
+              "special_values": {"32764": "NoData"}
+            },
             {
               "id": "device_status",
               "name": "Device status",
@@ -177,19 +289,85 @@
         }
       ],
       "variables": [
-        {"index": 49, "subindex": 0, "name": "BLOB ID", "access": "ro", "type": "IntegerT", "bit_length": 16},
-        {"index": 684, "subindex": 0, "name": "ModE", "access": "rw", "type": "UIntegerT", "bit_length": 8},
-        {"index": 2201, "subindex": 0, "name": "trG.S", "access": "rw", "type": "UIntegerT", "bit_length": 8},
-        {"index": 2208, "subindex": 0, "name": "Pr.SS", "access": "rw", "type": "UIntegerT", "bit_length": 8}
+        {
+          "id": "V_BLOB_ID",
+          "index": 49,
+          "subindex": 0,
+          "name": "BLOB ID",
+          "access": "ro",
+          "type": "IntegerT",
+          "bit_length": 16,
+          "enumerations": {
+            "0": "Idle",
+            "-4096": "Read_DataSet1_BIN",
+            "4096": "Write_DataSet1_BIN",
+            "-4105": "Read_DataSet10_BIN",
+            "4105": "Write_DataSet10_BIN"
+          }
+        },
+        {"id": "V_ModE", "index": 684, "subindex": 0, "name": "ModE", "access": "rw", "type": "UIntegerT", "bit_length": 8, "enumerations": {"0": "Triggered mode", "1": "Continuous mode"}},
+        {"id": "V_trG-S", "index": 2201, "subindex": 0, "name": "trG.S", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"id": "V_trG-D", "index": 2202, "subindex": 0, "name": "trG.D", "access": "rw", "type": "IntegerT", "bit_length": 16},
+        {"id": "V_LAS-d", "index": 2203, "subindex": 0, "name": "LAS.d", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"id": "V_Mrk-E", "index": 2204, "subindex": 0, "name": "Mrk.E", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"id": "V_Act-P", "index": 2207, "subindex": 0, "name": "Act.P", "access": "rw", "type": "UIntegerT", "bit_length": 16},
+        {"id": "V_Pr-SS", "index": 2208, "subindex": 0, "name": "Pr.SS", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"id": "V_Pr-SL", "index": 2209, "subindex": 0, "name": "Pr.SL", "access": "ro", "type": "UIntegerT", "bit_length": 8},
+        {"id": "V_PrS-0", "index": 2220, "subindex": 0, "name": "PrS.1", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-1", "index": 2221, "subindex": 0, "name": "PrS.2", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-2", "index": 2222, "subindex": 0, "name": "PrS.3", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-3", "index": 2223, "subindex": 0, "name": "PrS.4", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-4", "index": 2224, "subindex": 0, "name": "PrS.5", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-5", "index": 2225, "subindex": 0, "name": "PrS.6", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-6", "index": 2226, "subindex": 0, "name": "PrS.7", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-7", "index": 2227, "subindex": 0, "name": "PrS.8", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-8", "index": 2228, "subindex": 0, "name": "PrS.9", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]},
+        {"id": "V_PrS-9", "index": 2229, "subindex": 0, "name": "PrS.10", "access": "ro", "type": "RecordT", "bit_length": 96, "members": [{"subindex": 1, "bit_offset": 64, "name": "N.PAS", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 2, "bit_offset": 32, "name": "N.FAi", "access": "ro", "type": "IntegerT", "bit_length": 32}, {"subindex": 3, "bit_offset": 0, "name": "N.trG", "access": "ro", "type": "IntegerT", "bit_length": 32}]}
+      ],
+      "system_commands": [
+        {"value": 1, "meaning": "Upload Start", "risk_class": "transient"},
+        {"value": 2, "meaning": "Upload End", "risk_class": "transient"},
+        {"value": 3, "meaning": "Download Start", "risk_class": "persistent"},
+        {"value": 4, "meaning": "Download End", "risk_class": "persistent"},
+        {"value": 5, "meaning": "Store", "risk_class": "persistent"},
+        {"value": 6, "meaning": "Break", "risk_class": "transient"},
+        {"value": 130, "meaning": "Restore Factory Settings", "risk_class": "destructive", "backup_parameters": [{"index": 684}, {"index": 2201}, {"index": 2202}, {"index": 2203}, {"index": 2204}, {"index": 2207}, {"index": 2208}]},
+        {"value": 208, "meaning": "Teach", "risk_class": "persistent"},
+        {"value": 209, "meaning": "Reset all profile statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2220}, {"index": 2221}, {"index": 2222}, {"index": 2223}, {"index": 2224}, {"index": 2225}, {"index": 2226}, {"index": 2227}, {"index": 2228}, {"index": 2229}]},
+        {"value": 210, "meaning": "Read reference profile", "risk_class": "transient"},
+        {"value": 211, "meaning": "Reset profile 1 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2220}]},
+        {"value": 212, "meaning": "Reset profile 2 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2221}]},
+        {"value": 213, "meaning": "Reset profile 3 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2222}]},
+        {"value": 214, "meaning": "Reset profile 4 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2223}]},
+        {"value": 215, "meaning": "Reset profile 5 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2224}]},
+        {"value": 216, "meaning": "Reset profile 6 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2225}]},
+        {"value": 217, "meaning": "Reset profile 7 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2226}]},
+        {"value": 218, "meaning": "Reset profile 8 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2227}]},
+        {"value": 219, "meaning": "Reset profile 9 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2228}]},
+        {"value": 220, "meaning": "Reset profile 10 statistics", "risk_class": "destructive", "backup_parameters": [{"index": 2229}]},
+        {"value": 222, "meaning": "Flash On", "risk_class": "transient"},
+        {"value": 223, "meaning": "Flash Off", "risk_class": "transient"},
+        {"value": 230, "meaning": "Delete profile 1", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 231, "meaning": "Delete profile 2", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 232, "meaning": "Delete profile 3", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 233, "meaning": "Delete profile 4", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 234, "meaning": "Delete profile 5", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 235, "meaning": "Delete profile 6", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 236, "meaning": "Delete profile 7", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 237, "meaning": "Delete profile 8", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 238, "meaning": "Delete profile 9", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 239, "meaning": "Delete profile 10", "risk_class": "destructive", "backup_parameters": [{"index": 2207}]},
+        {"value": 240, "meaning": "IO-Link 1.1 test: event 0x8DFE appears", "risk_class": "transient"},
+        {"value": 241, "meaning": "IO-Link 1.1 test: event 0x8DFE disappears", "risk_class": "transient"},
+        {"value": 242, "meaning": "IO-Link 1.1 test: event 0x8DFF appears", "risk_class": "transient"},
+        {"value": 243, "meaning": "IO-Link 1.1 test: event 0x8DFF disappears", "risk_class": "transient"}
       ],
       "events": [
         {"code": 36059, "name": "Flash sequence active", "type": "Warning"},
         {"code": 36350, "name": "Test Event 1", "type": "Warning"},
         {"code": 36351, "name": "Test Event 2", "type": "Warning"}
       ],
-      "special_values": {
-        "measurement": {"32764": "NoData"}
-      },
+      "special_values": {"measurement": {"32764": "NoData"}},
       "sources": [
         {
           "id": "LOCAL-OPD101-IODD",
@@ -199,14 +377,15 @@
           "redistribution": "excluded"
         },
         {
-          "id": "WEB-OPD101",
+          "id": "IO-LINK-SSP-1.2.1",
           "type": "official_web",
-          "url": "https://www.ifm.com/cz/cs/product/OPD101"
+          "url": "https://io-link.com/downloads",
+          "revision": "Smart Sensor Profile 2nd Edition 1.2.1"
         }
       ]
     },
     {
-      "schema_version": "1.0.0",
+      "schema_version": "1.1.0",
       "identity": {
         "vendor_id": 310,
         "vendor_name": "ifm electronic gmbh",
@@ -217,14 +396,15 @@
       "iodd_revision": {
         "profile_revision": "1.1",
         "document_version": "V1.1",
-        "release_date": "2020-03-25"
+        "release_date": "2020-03-25",
+        "language": "en"
       },
       "process_data": [
         {
           "id": "OnOffModeIn",
           "direction": "in",
           "bit_length": 16,
-          "condition": {"variable_id": "V_OperatingMode", "equals": 1},
+          "condition": {"variable_id": "V_OperatingMode", "index": 684, "subindex": 0, "equals": 0, "evidence": "official"},
           "fields": [
             {"id": "button", "name": "Feedback Button", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
             {"id": "status8", "name": "Status8", "bit_offset": 7, "bit_length": 1, "type": "BooleanT", "signed": false},
@@ -241,7 +421,7 @@
           "id": "RGBModeIn",
           "direction": "in",
           "bit_length": 16,
-          "condition": {"variable_id": "V_OperatingMode", "equals": 2},
+          "condition": {"variable_id": "V_OperatingMode", "index": 684, "subindex": 0, "equals": 1, "evidence": "official"},
           "fields": [
             {"id": "button", "name": "Feedback Button", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
             {"id": "status8", "name": "Status8", "bit_offset": 7, "bit_length": 1, "type": "BooleanT", "signed": false},
@@ -258,7 +438,7 @@
           "id": "OnOffModeOut",
           "direction": "out",
           "bit_length": 16,
-          "condition": {"variable_id": "V_OperatingMode", "equals": 1},
+          "condition": {"variable_id": "V_OperatingMode", "index": 684, "subindex": 0, "equals": 0, "evidence": "official"},
           "fields": [
             {"id": "buzzer_style", "name": "Buzzer Style", "bit_offset": 12, "bit_length": 3, "type": "UIntegerT", "signed": false},
             {"id": "buzzer", "name": "Buzzer", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
@@ -271,7 +451,7 @@
           "id": "RGBModeOut",
           "direction": "out",
           "bit_length": 16,
-          "condition": {"variable_id": "V_OperatingMode", "equals": 2},
+          "condition": {"variable_id": "V_OperatingMode", "index": 684, "subindex": 0, "equals": 1, "evidence": "official"},
           "fields": [
             {"id": "buzzer_style", "name": "Buzzer Style", "bit_offset": 12, "bit_length": 3, "type": "UIntegerT", "signed": false},
             {"id": "buzzer", "name": "Buzzer", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
@@ -281,10 +461,10 @@
         }
       ],
       "variables": [
-        {"index": 580, "subindex": 0, "name": "OU1", "access": "rw", "type": "UIntegerT", "bit_length": 8},
-        {"index": 684, "subindex": 0, "name": "Operating Mode", "access": "rw", "type": "UIntegerT", "bit_length": 8},
-        {"index": 12003, "subindex": 0, "name": "Buzzer intensity", "access": "rw", "type": "UIntegerT", "bit_length": 8}
+        {"id": "V_OperatingMode", "index": 684, "subindex": 0, "name": "Operating Mode", "access": "rw", "type": "UIntegerT", "bit_length": 8, "enumerations": {"0": "On/off mode", "1": "RGB mode"}},
+        {"id": "V_BuzzerIntensity", "index": 12003, "subindex": 0, "name": "Buzzer intensity", "access": "rw", "type": "UIntegerT", "bit_length": 8}
       ],
+      "system_commands": [],
       "events": [
         {"code": 36350, "name": "Test event 1", "type": "Warning"},
         {"code": 36351, "name": "Test event 2", "type": "Warning"}
@@ -297,11 +477,6 @@
           "name": "IFM-000498-20200325-IODD1.1.xml",
           "container_sha256": "12d49fdf93d4377569984cbe76cb1948e006857bf3568c37bec53aeb5ac612a0",
           "redistribution": "excluded"
-        },
-        {
-          "id": "WEB-DV2131",
-          "type": "official_web",
-          "url": "https://www.ifm.com/cz/cs/product/DV2131"
         }
       ]
     }

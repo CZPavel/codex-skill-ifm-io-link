@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MIT fixture for the Smart Sensor Profile MDC record layout. -->
+<IODevice xmlns="http://www.io-link.com/IODD/2010/10"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DocumentInfo version="V1.1-test-mdc" releaseDate="2026-07-20"/>
+  <ProfileHeader>
+    <ProfileIdentification>Smart Sensor Profile</ProfileIdentification>
+    <ProfileRevision>1.2.1</ProfileRevision>
+    <Features profileCharacteristic="32778"/>
+  </ProfileHeader>
+  <DeviceIdentity vendorId="999" vendorName="Fixture Vendor" deviceId="1261">
+    <DeviceVariantCollection>
+      <DeviceVariant productId="SYNTH-MDC"><Name textId="TI_Product"/></DeviceVariant>
+    </DeviceVariantCollection>
+  </DeviceIdentity>
+  <VariableCollection/>
+  <ProcessDataCollection>
+    <ProcessData id="PD">
+      <ProcessDataIn id="MdcIn" bitLength="160">
+        <Datatype xsi:type="RecordT" bitLength="160">
+          <RecordItem subindex="1" bitOffset="144"><SimpleDatatype xsi:type="IntegerT" bitLength="16"/><Name textId="TI_Match"/></RecordItem>
+          <RecordItem subindex="2" bitOffset="112"><SimpleDatatype xsi:type="IntegerT" bitLength="16"/><Name textId="TI_Condition"/></RecordItem>
+          <RecordItem subindex="3" bitOffset="80"><SimpleDatatype xsi:type="IntegerT" bitLength="16"><SingleValue value="32764"><Name textId="TI_NoData"/></SingleValue></SimpleDatatype><Name textId="TI_Height"/></RecordItem>
+          <RecordItem subindex="4" bitOffset="48"><SimpleDatatype xsi:type="IntegerT" bitLength="16"><SingleValue value="32764"><Name textId="TI_NoData"/></SingleValue></SimpleDatatype><Name textId="TI_X"/></RecordItem>
+          <RecordItem subindex="5" bitOffset="16"><SimpleDatatype xsi:type="IntegerT" bitLength="16"><SingleValue value="32764"><Name textId="TI_NoData"/></SingleValue></SimpleDatatype><Name textId="TI_Z"/></RecordItem>
+          <RecordItem subindex="6" bitOffset="0"><SimpleDatatype xsi:type="UIntegerT" bitLength="8"/><Name textId="TI_Status"/></RecordItem>
+        </Datatype>
+      </ProcessDataIn>
+    </ProcessData>
+  </ProcessDataCollection>
+  <UserInterface>
+    <RecordItemRef variableId="V_ProcessDataInput" subindex="1" unitCode="1342" gradient="1" offset="0" displayFormat="Dec.0"/>
+    <RecordItemRef variableId="V_ProcessDataInput" subindex="2" unitCode="1342" gradient="1" offset="0" displayFormat="Dec.0"/>
+    <RecordItemRef variableId="V_ProcessDataInput" subindex="3" unitCode="1013" gradient="0.01" offset="0" displayFormat="Dec.2"/>
+    <RecordItemRef variableId="V_ProcessDataInput" subindex="4" unitCode="1013" gradient="0.01" offset="0" displayFormat="Dec.2"/>
+    <RecordItemRef variableId="V_ProcessDataInput" subindex="5" unitCode="1013" gradient="0.01" offset="0" displayFormat="Dec.2"/>
+  </UserInterface>
+  <ExternalTextCollection>
+    <PrimaryLanguage xml:lang="en">
+      <Text id="TI_Product" value="SYNTH-MDC"/>
+      <Text id="TI_Match" value="Matching value"/>
+      <Text id="TI_Condition" value="Profile condition"/>
+      <Text id="TI_Height" value="Object height"/>
+      <Text id="TI_X" value="Displacement X"/>
+      <Text id="TI_Z" value="Displacement Z"/>
+      <Text id="TI_Status" value="Status"/>
+      <Text id="TI_NoData" value="NoData"/>
+    </PrimaryLanguage>
+  </ExternalTextCollection>
+</IODevice>
