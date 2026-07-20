@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-07-20",
+  "policy": {
+    "local_files": "hash and metadata only; raw files excluded from publication",
+    "evidence_levels": ["official", "empirical", "derived", "unverified"],
+    "copyright": "Source documents and vendor assets retain their original terms."
+  },
+  "local_inventory": [
+    {"path": "AL1306/11501191_02_GB.pdf", "bytes": 1882281, "sha256": "1f1c83e87d2231518685fa010a7988929e5214695dad357a26692acb963fee8e", "evidence": "official", "redistribution": "excluded"},
+    {"path": "AL1306/AL1306-00_CS-CZ.pdf", "bytes": 851882, "sha256": "dae7b314f2cf6598d0a3bf8dfef6ece750f50c5c6a4486e9c044014e950d6d94", "evidence": "official", "redistribution": "excluded"},
+    {"path": "AL1306/DescriptionFile_AL130x_AL190x_GSDML_PN_3-1-99.zip", "bytes": 107394, "sha256": "2899c7a6e63697a3deb8284ebe853af11253830f58fdb3bea0bed5d0c1db527a", "evidence": "official", "redistribution": "excluded"},
+    {"path": "AL1306/Startup_Package_AL13_AL19_IIoT_JSON_PC_Tool_Excel_9-0-0.zip", "bytes": 14159943, "sha256": "776a09f75cc0d641e693382ffbc0881afbc90507acfc33ef7f9610bd29b1b9ac", "evidence": "official", "redistribution": "excluded"},
+    {"path": "AL1306/Startup+Package_AL13_AL19_IIoT_JSON_PC+Tool_Internet+Browser_8-0-0.zip", "bytes": 14771695, "sha256": "f523c6d9e01673f8c98088042d2a96c56bcecabc99771e8a60601bc1ca59af46", "evidence": "official", "redistribution": "excluded"},
+    {"path": "AL1306/Startup+Package_AL13_AL19_IIoT_JSON_PC+Tool_Postman_8-0-0.zip", "bytes": 14569406, "sha256": "8135f86316b6cc8f47b91bb0c39f90e49da5747a0db5d1897875172e4883eaae", "evidence": "official", "redistribution": "excluded"},
+    {"path": "DV2131/11522459_EN.pdf", "bytes": 418260, "sha256": "4439bb9c2c60c0e140ffbeba07e866c1c431c1e86b0a204977678560598efa59", "evidence": "official", "redistribution": "excluded"},
+    {"path": "DV2131/DV2131-00_CS-CZ.pdf", "bytes": 1742053, "sha256": "63b367cd9813b84a2b7973d1df7b26bacc980f0c4dec0eda7fe2bf75cc224c66", "evidence": "official", "redistribution": "excluded"},
+    {"path": "DV2131/IFM_000498_-20200325_IODD11_en.pdf", "bytes": 182058, "sha256": "533b0736cdd3189fd0e90c8902779bde11a4ed1d8d3b03f579810fbfa6ebe170", "evidence": "official", "redistribution": "excluded"},
+    {"path": "DV2131/IODD_000498_IO-Link-11.zip", "bytes": 64939, "sha256": "12d49fdf93d4377569984cbe76cb1948e006857bf3568c37bec53aeb5ac612a0", "evidence": "official", "redistribution": "excluded"},
+    {"path": "ifm_io_link_devices_AL1304_O1D110.json", "bytes": 23236, "sha256": "3bc30539ddc04afd3cce3778fe38d5caf278da9d0ee0b1111fba1393c6496a3f", "evidence": "derived", "redistribution": "excluded-working-file"},
+    {"path": "IFM_IO-Link_mastery_a_snimace_skill_knowledge.json", "bytes": 34837, "sha256": "d2929c022df29714c63b28976e03204fea2b630ebf66e4abd507c611776d0780", "evidence": "derived", "redistribution": "excluded-working-file"},
+    {"path": "IFM_IO-Link_mastery_a_snimace_skill_knowledge.md", "bytes": 31360, "sha256": "ce96cb7496b3a6691cfeed7a86bed9f4bc35189ef761de976f2703a73cab1178", "evidence": "derived", "redistribution": "excluded-working-file"},
+    {"path": "IFM_IO-Link_skill_knowledge_AL1304_O1D110.md", "bytes": 31837, "sha256": "43cd1e2a2c6a352bd3e8e6c88b7dda93ab88edb3e67b79e0772e839eac8937f5", "evidence": "derived", "redistribution": "excluded-working-file"},
+    {"path": "IFM_O1D110/11418505_00_GB.pdf", "bytes": 594470, "sha256": "0891b99bf9545b2639e242a60355ac12b3f5ff27fc48c2c3676cc38d64b31c81", "evidence": "official", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/ifm-00060B-20241119-IODD11-en.pdf", "bytes": 234180, "sha256": "670a800428be79902b531d630a9dcb51aaab53e1535091cb558ff32cc7340a4c", "evidence": "official", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/IODD1.1/ifm-00060B-20241119-IODD1.1.xml", "bytes": 88862, "sha256": "ffd4a1ba2bcd4a8d5040e932d6d86109caa1243849faf753074433cb723b1688", "evidence": "official", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/IODD1.1/ifm-00060B-20241119-IODD1.1-de.xml", "bytes": 19168, "sha256": "9ed10c88759476c4d55a320b88a138f6df4b3262a0a6bf030e2776ae6046c07c", "evidence": "official", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/IODD1.1/ifm-logo.png", "bytes": 5040, "sha256": "083339537ac0de2f8df1119118c69e478541320f1d50d29b91ed4aa0cb09e21c", "evidence": "official-asset", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/IODD1.1/ifm-O1D105-con-pic.png", "bytes": 6044, "sha256": "927a106926ba69a78003b122735632ab031892b83f105c4b86178b931c0f27f3", "evidence": "official-asset", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/IODD1.1/ifm-O1Dxxx-icon.png", "bytes": 2891, "sha256": "2a7513d44bb46557ace9a320bcea4b9c50c70474c320ee2a7960dbd1335b6a90", "evidence": "official-asset", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/IODD1.1/ifm-O1Dxxx-pic.png", "bytes": 26245, "sha256": "8c4987377f11bb8640ec2938ad0a1901bf808d35959841cf008f4a414431ef03", "evidence": "official-asset", "redistribution": "excluded"},
+    {"path": "IFM_O1D110/O1D110-00_CS-CZ.pdf", "bytes": 339854, "sha256": "6ec2c7d752bd9e81003dcc582c80dd5a062ea773700125142da01a60b003f070", "evidence": "official", "redistribution": "excluded"},
+    {"path": "OPD101/11428150_EN.pdf", "bytes": 649848, "sha256": "2ffc098979f0ab42f17e2bf15e89fe4e5a26aae288379d210c4f6e9e4832c9fc", "evidence": "official", "redistribution": "excluded"},
+    {"path": "OPD101/11455580_00_GB.pdf", "bytes": 1711051, "sha256": "21eae3c0440ffce3958430e4afe07b2064a5d934d88f20ba40894e674a69c0fc", "evidence": "official", "redistribution": "excluded"},
+    {"path": "OPD101/ifm-0004ED-20211122-IODD11-en.pdf", "bytes": 329048, "sha256": "db2639dafbad299d0470a4fdc065f921a59c09de7a93bbeab1e8f2dd04932d21", "evidence": "official", "redistribution": "excluded"},
+    {"path": "OPD101/IODD_0004ED_IO-Link-11.zip", "bytes": 98013, "sha256": "830d52d01b75722e96634fafabd59c783269a3ad2f9c3baa918381c4b687ed6a", "evidence": "official", "redistribution": "excluded"},
+    {"path": "OPD101/OPD101-00_CS-CZ.pdf", "bytes": 503980, "sha256": "a03091e2636b5424a68c60395a687e92fe467def7789260b2c6ea4da20b52329", "evidence": "official", "redistribution": "excluded"}
+  ],
+  "archive_findings": [
+    {
+      "archive": "DescriptionFile_AL130x_AL190x_GSDML_PN_3-1-99.zip",
+      "finding": "Contains GSDML V2.35 Integration Edition 2 dated 2024-11-12 for AL1304..AL1309, AL1400..AL1403 and AL1901."
+    },
+    {
+      "archive": "Startup Package Internet Browser 8.0.0",
+      "finding": "Contains gettree and direct GET PDIn examples plus duplicated AL135x/AL1950 manuals."
+    },
+    {
+      "archive": "Startup Package Postman 8.0.0",
+      "finding": "Contains POST PDIn, ISDU read and ISDU write examples."
+    },
+    {
+      "archive": "Startup Package Excel 9.0.0",
+      "finding": "Contains three macro-enabled workbooks; macros are evidence only and are not executed or redistributed."
+    }
+  ],
+  "online_sources": [
+    {"id": "IO-LINK-DOWNLOADS", "url": "https://io-link.com/downloads", "authority": "primary", "accessed_at": "2026-07-20", "covers": ["Package 2025", "IODD 1.1.5", "JSON Integration", "OPC UA Companion", "Security"]},
+    {"id": "IFM-IOT-CORE-GITHUB", "url": "https://github.com/ifm/iot-core", "authority": "primary", "accessed_at": "2026-07-20", "license": "Apache-2.0"},
+    {"id": "IFM-MONEO-MQTT-GITHUB", "url": "https://github.com/ifm/moneo-mqtt", "authority": "primary", "accessed_at": "2026-07-20", "license": "MIT OR Apache-2.0"},
+    {"id": "IFM-OPD100-EXAMPLE", "url": "https://github.com/ifm/python-opd100-example", "authority": "primary", "accessed_at": "2026-07-20", "license": "Apache-2.0"},
+    {"id": "MONEO-API", "url": "https://api-docs.moneo.ifm/", "authority": "primary", "accessed_at": "2026-07-20"},
+    {"id": "IFM-IO-LINK-IIOT", "url": "https://www.ifm.com/na/en/shared/io-link/system/io-link-for-iiot", "authority": "primary", "accessed_at": "2026-07-20"},
+    {"id": "IFM-MONEO-CONFIGURE", "url": "https://www.ifm.com/us/en/shared/industry-4-0-moneo/products/configure", "authority": "primary", "accessed_at": "2026-07-20"},
+    {"id": "WEB-AL1306", "url": "https://www.ifm.com/cz/cs/product/AL1306", "authority": "primary", "accessed_at": "2026-07-20"},
+    {"id": "WEB-O1D110", "url": "https://www.ifm.com/cz/cs/product/O1D110", "authority": "primary", "accessed_at": "2026-07-20"},
+    {"id": "WEB-OPD101", "url": "https://www.ifm.com/cz/cs/product/OPD101", "authority": "primary", "accessed_at": "2026-07-20"},
+    {"id": "WEB-DV2131", "url": "https://www.ifm.com/cz/cs/product/DV2131", "authority": "primary", "accessed_at": "2026-07-20"}
+  ],
+  "known_gaps": [
+    "The complete current AL1304 manual is not present in the local corpus.",
+    "The separate OPD101 352-point BLOB packet protocol is not present.",
+    "No target master IP, firmware or read-only live capture was supplied.",
+    "Security and authentication behavior must be rechecked against the deployed master firmware."
+  ]
+}

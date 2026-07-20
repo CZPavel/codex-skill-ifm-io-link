@@ -1,0 +1,36 @@
+# Local source corpus: never publish vendor binaries or working notes.
+/AL1306/
+/DV2131/
+/IFM_O1D110/
+/OPD101/
+/IFM_IO-Link_mastery_a_snimace_skill_knowledge.json
+/IFM_IO-Link_mastery_a_snimace_skill_knowledge.md
+/IFM_IO-Link_skill_knowledge_AL1304_O1D110.md
+/ifm_io_link_devices_AL1304_O1D110.json
+
+# Vendor and Office binaries added later.
+*.pdf
+*.zip
+*.png
+*.bmp
+*.pptx
+*.xlsm
+
+# Credentials, Codex state and local environments.
+auth.json
+models_cache.json
+/.codex/
+/tmp/
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor and OS files.
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

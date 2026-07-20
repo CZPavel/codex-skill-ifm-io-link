@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IODevice xmlns="http://www.io-link.com/IODD/2010/10"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://www.io-link.com/IODD/2010/10 IODD1.1.xsd">
+  <DocumentInfo version="V1.0-test" releaseDate="2026-01-01" copyright="Synthetic MIT fixture"/>
+  <ProfileHeader>
+    <ProfileIdentification>IO Device Profile</ProfileIdentification>
+  </ProfileHeader>
+  <DeviceIdentity vendorId="999" vendorName="Fixture Vendor" deviceId="123">
+    <DeviceName textId="TI_DeviceName"/>
+    <DeviceVariantCollection>
+      <DeviceVariant productId="SYNTH-1">
+        <Name textId="TI_ProductName"/>
+      </DeviceVariant>
+    </DeviceVariantCollection>
+  </DeviceIdentity>
+  <VariableCollection>
+    <Variable id="V_Mode" index="100" accessRights="rw" defaultValue="0">
+      <Datatype xsi:type="UIntegerT" bitLength="8"/>
+      <Name textId="TI_Mode"/>
+    </Variable>
+  </VariableCollection>
+  <ProcessDataCollection>
+    <ProcessData id="PD">
+      <ProcessDataIn id="SynthIn" bitLength="12">
+        <Datatype xsi:type="RecordT" bitLength="12" subindexAccessSupported="false">
+          <RecordItem bitOffset="4" subindex="1">
+            <SimpleDatatype xsi:type="IntegerT" bitLength="8">
+              <SingleValue value="-128"><Name textId="TI_NoData"/></SingleValue>
+            </SimpleDatatype>
+            <Name textId="TI_Value"/>
+          </RecordItem>
+          <RecordItem bitOffset="0" subindex="2">
+            <SimpleDatatype xsi:type="UIntegerT" bitLength="4">
+              <SingleValue value="0"><Name textId="TI_OK"/></SingleValue>
+              <SingleValue value="1"><Name textId="TI_Warn"/></SingleValue>
+            </SimpleDatatype>
+            <Name textId="TI_Status"/>
+          </RecordItem>
+        </Datatype>
+        <Name textId="TI_PDIn"/>
+      </ProcessDataIn>
+    </ProcessData>
+  </ProcessDataCollection>
+  <EventCollection>
+    <Event code="4660" type="Warning"><Name textId="TI_Event"/></Event>
+  </EventCollection>
+  <ExternalTextCollection>
+    <PrimaryLanguage xml:lang="en">
+      <Text id="TI_DeviceName" value="Synthetic Device"/>
+      <Text id="TI_ProductName" value="SYNTH-1"/>
+      <Text id="TI_Mode" value="Mode"/>
+      <Text id="TI_Value" value="Signed value"/>
+      <Text id="TI_Status" value="Status"/>
+      <Text id="TI_PDIn" value="Synthetic input"/>
+      <Text id="TI_NoData" value="NoData"/>
+      <Text id="TI_OK" value="OK"/>
+      <Text id="TI_Warn" value="Warning"/>
+      <Text id="TI_Event" value="Synthetic event"/>
+    </PrimaryLanguage>
+  </ExternalTextCollection>
+</IODevice>

@@ -1,0 +1,309 @@
+{
+  "schema_version": "1.0.0",
+  "profiles": [
+    {
+      "schema_version": "1.0.0",
+      "identity": {
+        "vendor_id": 310,
+        "vendor_name": "ifm electronic gmbh",
+        "device_id": 1547,
+        "product_id": "O1D110",
+        "product_name": "O1D110"
+      },
+      "iodd_revision": {
+        "profile_revision": "1.1",
+        "document_version": "V1.3.14.4",
+        "release_date": "2024-11-19"
+      },
+      "process_data": [
+        {
+          "id": "V_PdInT",
+          "direction": "in",
+          "bit_length": 64,
+          "fields": [
+            {
+              "id": "distance",
+              "name": "Distance",
+              "bit_offset": 48,
+              "bit_length": 16,
+              "type": "IntegerT",
+              "signed": true,
+              "scale": 1,
+              "unit": "mm",
+              "special_values": {
+                "-32760": "underload",
+                "32760": "overload",
+                "32764": "NoData"
+              }
+            },
+            {
+              "id": "reflectivity",
+              "name": "Reflectivity",
+              "bit_offset": 16,
+              "bit_length": 16,
+              "type": "IntegerT",
+              "signed": true,
+              "scale": 1,
+              "unit": "%",
+              "special_values": {
+                "-32760": "underload",
+                "32760": "overload",
+                "32764": "NoData"
+              }
+            },
+            {
+              "id": "device_status",
+              "name": "Device status",
+              "bit_offset": 4,
+              "bit_length": 4,
+              "type": "UIntegerT",
+              "signed": false,
+              "enumerations": {
+                "0": "Device is OK",
+                "1": "Maintenance required",
+                "2": "Out of specification",
+                "3": "Functional check",
+                "4": "Failure"
+              }
+            },
+            {
+              "id": "out2",
+              "name": "OUT2",
+              "bit_offset": 1,
+              "bit_length": 1,
+              "type": "BooleanT",
+              "signed": false
+            },
+            {
+              "id": "out1",
+              "name": "OUT1",
+              "bit_offset": 0,
+              "bit_length": 1,
+              "type": "BooleanT",
+              "signed": false
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {"index": 2, "subindex": 0, "name": "System Command", "access": "wo", "type": "UIntegerT", "bit_length": 8},
+        {"index": 580, "subindex": 0, "name": "OU1", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"index": 590, "subindex": 0, "name": "OU2", "access": "rw", "type": "UIntegerT", "bit_length": 8}
+      ],
+      "events": [
+        {"code": 36004, "name": "Plausibility error", "type": "Warning"},
+        {"code": 36016, "name": "NEAR - Object too close to sensor", "type": "Warning"},
+        {"code": 36017, "name": "FAR - Object too far from sensor", "type": "Warning"},
+        {"code": 36056, "name": "Overexposure", "type": "Warning"},
+        {"code": 36057, "name": "Underexposure", "type": "Warning"}
+      ],
+      "special_values": {
+        "IntegerT16": {
+          "-32760": "underload",
+          "32760": "overload",
+          "32764": "NoData"
+        }
+      },
+      "sources": [
+        {
+          "id": "LOCAL-O1D110-IODD",
+          "type": "official_local",
+          "name": "ifm-00060B-20241119-IODD1.1.xml",
+          "sha256": "ffd4a1ba2bcd4a8d5040e932d6d86109caa1243849faf753074433cb723b1688",
+          "redistribution": "excluded"
+        },
+        {
+          "id": "WEB-O1D110",
+          "type": "official_web",
+          "url": "https://www.ifm.com/cz/cs/product/O1D110"
+        }
+      ]
+    },
+    {
+      "schema_version": "1.0.0",
+      "identity": {
+        "vendor_id": 310,
+        "vendor_name": "ifm electronic gmbh",
+        "device_id": 1261,
+        "product_id": "OPD101",
+        "product_name": "OPD101"
+      },
+      "iodd_revision": {
+        "profile_revision": "1.1",
+        "document_version": "V1.3.69.105985",
+        "release_date": "2021-11-22"
+      },
+      "process_data": [
+        {
+          "id": "V_PdInT",
+          "direction": "in",
+          "bit_length": 160,
+          "fields": [
+            {"id": "matching_value", "name": "Matching value", "bit_offset": 144, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 1, "unit": "%"},
+            {"id": "profile_condition", "name": "Profile condition", "bit_offset": 112, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 1, "unit": "%"},
+            {"id": "object_height", "name": "Object height", "bit_offset": 80, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 0.01, "unit": "mm", "special_values": {"32764": "NoData"}},
+            {"id": "displacement_x", "name": "Displacement in X", "bit_offset": 48, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 0.01, "unit": "mm", "special_values": {"32764": "NoData"}},
+            {"id": "displacement_z", "name": "Displacement in Z", "bit_offset": 16, "bit_length": 16, "type": "IntegerT", "signed": true, "scale": 0.01, "unit": "mm", "special_values": {"32764": "NoData"}},
+            {
+              "id": "device_status",
+              "name": "Device status",
+              "bit_offset": 4,
+              "bit_length": 4,
+              "type": "UIntegerT",
+              "signed": false,
+              "enumerations": {
+                "0": "Device is OK",
+                "1": "Maintenance required",
+                "2": "Out of specification",
+                "3": "Functional check",
+                "4": "Failure"
+              }
+            },
+            {"id": "s3", "name": "S3", "bit_offset": 3, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "s2", "name": "S2", "bit_offset": 2, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "profile_ready", "name": "Profile ready", "bit_offset": 1, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "s1", "name": "S1 / SSC1", "bit_offset": 0, "bit_length": 1, "type": "BooleanT", "signed": false}
+          ]
+        },
+        {
+          "id": "V_PdOutT",
+          "direction": "out",
+          "bit_length": 8,
+          "fields": [
+            {"id": "profile_selection", "name": "Profile selection", "bit_offset": 4, "bit_length": 4, "type": "UIntegerT", "signed": false},
+            {"id": "trigger", "name": "Trigger", "bit_offset": 3, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "laser_disable", "name": "Laser disable", "bit_offset": 0, "bit_length": 1, "type": "BooleanT", "signed": false}
+          ]
+        }
+      ],
+      "variables": [
+        {"index": 49, "subindex": 0, "name": "BLOB ID", "access": "ro", "type": "IntegerT", "bit_length": 16},
+        {"index": 684, "subindex": 0, "name": "ModE", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"index": 2201, "subindex": 0, "name": "trG.S", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"index": 2208, "subindex": 0, "name": "Pr.SS", "access": "rw", "type": "UIntegerT", "bit_length": 8}
+      ],
+      "events": [
+        {"code": 36059, "name": "Flash sequence active", "type": "Warning"},
+        {"code": 36350, "name": "Test Event 1", "type": "Warning"},
+        {"code": 36351, "name": "Test Event 2", "type": "Warning"}
+      ],
+      "special_values": {
+        "measurement": {"32764": "NoData"}
+      },
+      "sources": [
+        {
+          "id": "LOCAL-OPD101-IODD",
+          "type": "official_local",
+          "name": "ifm-0004ED-20211122-IODD1.1.xml",
+          "container_sha256": "830d52d01b75722e96634fafabd59c783269a3ad2f9c3baa918381c4b687ed6a",
+          "redistribution": "excluded"
+        },
+        {
+          "id": "WEB-OPD101",
+          "type": "official_web",
+          "url": "https://www.ifm.com/cz/cs/product/OPD101"
+        }
+      ]
+    },
+    {
+      "schema_version": "1.0.0",
+      "identity": {
+        "vendor_id": 310,
+        "vendor_name": "ifm electronic gmbh",
+        "device_id": 1176,
+        "product_id": "DV2131",
+        "product_name": "DV2131"
+      },
+      "iodd_revision": {
+        "profile_revision": "1.1",
+        "document_version": "V1.1",
+        "release_date": "2020-03-25"
+      },
+      "process_data": [
+        {
+          "id": "OnOffModeIn",
+          "direction": "in",
+          "bit_length": 16,
+          "condition": {"variable_id": "V_OperatingMode", "equals": 1},
+          "fields": [
+            {"id": "button", "name": "Feedback Button", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status8", "name": "Status8", "bit_offset": 7, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status7", "name": "Status7", "bit_offset": 6, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status6", "name": "Status6", "bit_offset": 5, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status5", "name": "Status5", "bit_offset": 4, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status4", "name": "Status4", "bit_offset": 3, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status3", "name": "Status3", "bit_offset": 2, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status2", "name": "Status2", "bit_offset": 1, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status1", "name": "Status1", "bit_offset": 0, "bit_length": 1, "type": "BooleanT", "signed": false}
+          ]
+        },
+        {
+          "id": "RGBModeIn",
+          "direction": "in",
+          "bit_length": 16,
+          "condition": {"variable_id": "V_OperatingMode", "equals": 2},
+          "fields": [
+            {"id": "button", "name": "Feedback Button", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status8", "name": "Status8", "bit_offset": 7, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status7", "name": "Status7", "bit_offset": 6, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status6", "name": "Status6", "bit_offset": 5, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status5", "name": "Status5", "bit_offset": 4, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status4", "name": "Status4", "bit_offset": 3, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status3", "name": "Status3", "bit_offset": 2, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status2", "name": "Status2", "bit_offset": 1, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "status1", "name": "Status1", "bit_offset": 0, "bit_length": 1, "type": "BooleanT", "signed": false}
+          ]
+        },
+        {
+          "id": "OnOffModeOut",
+          "direction": "out",
+          "bit_length": 16,
+          "condition": {"variable_id": "V_OperatingMode", "equals": 1},
+          "fields": [
+            {"id": "buzzer_style", "name": "Buzzer Style", "bit_offset": 12, "bit_length": 3, "type": "UIntegerT", "signed": false},
+            {"id": "buzzer", "name": "Buzzer", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "led_c", "name": "LED-c", "bit_offset": 2, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "led_b", "name": "LED-b", "bit_offset": 1, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "led_a", "name": "LED-a", "bit_offset": 0, "bit_length": 1, "type": "BooleanT", "signed": false}
+          ]
+        },
+        {
+          "id": "RGBModeOut",
+          "direction": "out",
+          "bit_length": 16,
+          "condition": {"variable_id": "V_OperatingMode", "equals": 2},
+          "fields": [
+            {"id": "buzzer_style", "name": "Buzzer Style", "bit_offset": 12, "bit_length": 3, "type": "UIntegerT", "signed": false},
+            {"id": "buzzer", "name": "Buzzer", "bit_offset": 8, "bit_length": 1, "type": "BooleanT", "signed": false},
+            {"id": "appearance", "name": "Segment appearance", "bit_offset": 4, "bit_length": 3, "type": "UIntegerT", "signed": false},
+            {"id": "color", "name": "Segment color", "bit_offset": 0, "bit_length": 4, "type": "UIntegerT", "signed": false}
+          ]
+        }
+      ],
+      "variables": [
+        {"index": 580, "subindex": 0, "name": "OU1", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"index": 684, "subindex": 0, "name": "Operating Mode", "access": "rw", "type": "UIntegerT", "bit_length": 8},
+        {"index": 12003, "subindex": 0, "name": "Buzzer intensity", "access": "rw", "type": "UIntegerT", "bit_length": 8}
+      ],
+      "events": [
+        {"code": 36350, "name": "Test event 1", "type": "Warning"},
+        {"code": 36351, "name": "Test event 2", "type": "Warning"}
+      ],
+      "special_values": {},
+      "sources": [
+        {
+          "id": "LOCAL-DV2131-IODD",
+          "type": "official_local",
+          "name": "IFM-000498-20200325-IODD1.1.xml",
+          "container_sha256": "12d49fdf93d4377569984cbe76cb1948e006857bf3568c37bec53aeb5ac612a0",
+          "redistribution": "excluded"
+        },
+        {
+          "id": "WEB-DV2131",
+          "type": "official_web",
+          "url": "https://www.ifm.com/cz/cs/product/DV2131"
+        }
+      ]
+    }
+  ]
+}

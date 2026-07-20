@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CZPavel/codex-skill-ifm-io-link/device-profile.schema.json",
+  "title": "IO-Link Device Profile",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "identity",
+    "iodd_revision",
+    "process_data",
+    "variables",
+    "events",
+    "special_values",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "identity": {
+      "type": "object",
+      "required": ["vendor_id", "device_id", "product_id"],
+      "properties": {
+        "vendor_id": {"type": "integer", "minimum": 0},
+        "vendor_name": {"type": ["string", "null"]},
+        "device_id": {"type": "integer", "minimum": 0},
+        "product_id": {"type": "string"},
+        "product_name": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "iodd_revision": {
+      "type": "object",
+      "required": ["profile_revision", "document_version", "release_date"],
+      "additionalProperties": true
+    },
+    "process_data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "direction", "bit_length", "fields"],
+        "properties": {
+          "id": {"type": "string"},
+          "direction": {"enum": ["in", "out"]},
+          "bit_length": {"type": "integer", "minimum": 1},
+          "condition": {"type": ["object", "null"]},
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "bit_offset", "bit_length", "type"],
+              "properties": {
+                "id": {"type": "string"},
+                "name": {"type": ["string", "null"]},
+                "bit_offset": {"type": "integer", "minimum": 0},
+                "bit_length": {"type": "integer", "minimum": 1},
+                "type": {"type": "string"},
+                "signed": {"type": "boolean"},
+                "scale": {"type": "number"},
+                "offset": {"type": "number"},
+                "unit": {"type": "string"},
+                "enumerations": {"type": "object"},
+                "special_values": {"type": "object"}
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "variables": {"type": "array"},
+    "events": {"type": "array"},
+    "special_values": {"type": "object"},
+    "sources": {"type": "array"}
+  },
+  "additionalProperties": true
+}
