@@ -25,6 +25,7 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 - Byte and bit order: `references/byte-order.md`
 - OPD101, BLOB boundary and OPD100 distinction: `references/device-opd101.md`
 - KTE309 and KTE111 IODD variant selection: `references/device-kte309.md`
+- O2x, O3x and ifm3d source routing: `references/vision-and-3d.md`
 - IFM REST discovery/auth/TLS: `references/ifm-iot-core-rest.md`
 - Write gates/readback/rollback: `references/write-safety.md`
 - General evidence/troubleshooting: `references/workflow-safety.md`
