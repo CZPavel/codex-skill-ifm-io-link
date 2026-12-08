@@ -49,3 +49,35 @@ def test_lookup_rejects_index_from_another_machine(tmp_path, monkeypatch):
     monkeypatch.setattr(kb, 'run_dataset', run)
     with pytest.raises(ValueError, match='another machine'):
         kb.lookup(tmp_path, tmp_path, ['AL1304'])
+
+
+def test_prepared_lookup_checks_dataset_and_matching_file(tmp_path, monkeypatch):
+    page = tmp_path / 'page.jsonl'
+    page.write_bytes(b'{"page_id":"PAGE-2"}\n')
+    dataset = tmp_path / 'dataset_manifest.json'
+    dataset.write_text(json.dumps({'status': 'READY_WITH_REVIEW', 'files': [
+        {'path': page.name, 'size': page.stat().st_size, 'sha256': hashlib.sha256(page.read_bytes()).hexdigest()}]}))
+    machine = tmp_path / 'manifest.json'
+    machine.write_text(json.dumps({'source_dataset_manifest_sha256': hashlib.sha256(dataset.read_bytes()).hexdigest()}))
+    result = {'status': 'PASS', 'machine_manifest_sha256': hashlib.sha256(machine.read_bytes()).hexdigest(),
+              'verification': 'evidence_verified', 'matches': [
+                  {'record_key': 'page', 'evidence': {'path': 'page.jsonl', 'record_number': 1, 'source_unit': 2}}]}
+
+    def run(_python, *args):
+        assert args[0] == 'search'
+        return result
+
+    monkeypatch.setattr(kb, 'run_dataset', run)
+    found = kb.lookup(tmp_path, tmp_path, ['AL1304'], use_verified_index=True)
+    assert found['validation_scope'] == 'indexed_dataset_and_matched_files'
+    assert len(found['matches']) == 1
+    page.write_bytes(b'{"page_id":"PAGE-X"}\n')
+    changed = kb.lookup(tmp_path, tmp_path, ['AL1304'], use_verified_index=True)
+    assert changed['matches'] == []
+    assert changed['rejected_without_locator'] == 1
+    result['verification'] = 'integrity_only'
+    with pytest.raises(ValueError, match='built against verified evidence'):
+        kb.lookup(tmp_path, tmp_path, ['AL1304'], use_verified_index=True)
+    dataset.write_text('{}')
+    with pytest.raises(ValueError, match='manifest does not match'):
+        kb.lookup(tmp_path, tmp_path, ['AL1304'], use_verified_index=True)

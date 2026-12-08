@@ -19,10 +19,12 @@ hash and document identity. Missing metadata produces no match; do not infer a F
 from an article number. `--firmware` filters document version metadata and is only
 useful when that metadata actually denotes firmware scope.
 
-The adapter requires successful `evidence_verified` validation against the supplied
-full dataset. Every accepted hit needs an existing in-root evidence file, record
-number and source locator or source unit. It rejects unlocated hits and reports
-their count. No match is not proof a capability is unsupported. Inspect the returned
-source SHA, locator, evidence class and pending/review status before making a claim.
+By default the adapter validates the full supplied dataset and machine projection.
+For a large, already indexed package, add `--use-verified-index`. This uses DATA
+Grab's `evidence_verified` index, checks the dataset-to-projection manifest binding
+and verifies the returned evidence files and source bindings by SHA-256. The result
+reports which scope was checked. Every accepted hit needs an in-root evidence file,
+record number and source locator or source unit. Inspect the returned source SHA,
+locator, evidence class and pending/review status before making a claim.
 Structural integrity does not certify technical truth. Rebuild stale indexes using
 DATA Grab `index MACHINE --output INDEX --evidence EVIDENCE --rebuild`.
