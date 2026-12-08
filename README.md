@@ -1,17 +1,17 @@
 # Codex Skill: IFM IO-Link
 
-Public bilingual Codex skill for evidence-driven IFM and generic IO-Link work. Version 1.1.0 focuses on IODD model resolution, process-data decoding, IFM IoT Core REST and guarded writes. moneo REST/MQTT is implemented; OPC UA and industrial fieldbuses remain selection and integration references rather than protocol-stack implementations.
+Public bilingual Codex skill for evidence-driven IFM and generic IO-Link work. The core covers IODD model resolution, process-data decoding, IFM IoT Core REST and guarded writes. moneo REST is implemented; MQTT, OPC UA and industrial fieldbuses remain integration references rather than bundled protocol clients.
 
 ## Capabilities
 
 - Resolve IODD 1.1 XML/ZIP packages, multiple variants, localization, datatype/record references, conditional maps and engineering metadata.
 - Decode Integer, UInteger, Boolean, Float, String and OctetString fields with strict length, signedness, special-value and evidence handling.
-- Decode the verified sensor profiles O1D110, OPD101 and DV2131. AL1304/AL1306 are master integration references, **not** bundled machine profiles.
+- Decode sensor profiles O1D110, OPD101 and DV2131. AL1304/AL1590 have separate evidence-scoped master capability profiles; they are not sensor IODDs.
 - Read IFM IoT Core identity, live tree, process data and ISDU with TLS verification, bounded timeouts and environment-only authentication.
 - Gate PDOut, ISDU and declared System Commands behind static profile validation, live discovery, exact identity, confirmations, exclusive backup and readback.
 - Query moneo topology and historical data with a PAT from `MONEO_PAT`.
 
-The canonical skill is `.github/skills/ifm-io-link`. Raw manuals, IODD packages, images, macros and working notes are intentionally excluded from publication.
+The canonical skill is `.github/skills/ifm-io-link`. Raw manuals, IODD packages, images, macros and working notes are intentionally excluded from publication. See [master capability guide](.github/skills/ifm-io-link/references/master-capabilities.md) and [verified KB lookup](.github/skills/ifm-io-link/references/knowledge-lookup.md). Documentation, simulations and read-only hardware captures have separate verification states; a capability profile does not authorize a write.
 
 ## Instalace / Installation
 

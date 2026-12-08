@@ -20,7 +20,7 @@ Both are PROFINET masters with IO-Link 1.1 and a separate IoT path, enabling PLC
 - Four Class A IO-Link ports; COM1/COM2/COM3.
 - PROFINET plus separate IoT interface.
 - Baseline data: 20–30 V DC and total sensor supply up to 3.6 A.
-- The supplied working profile is derived from a previously inspected exact AL1304 source, but the complete manual is not present in this corpus. Re-fetch the current official manual before wiring, pinout, firmware or security work.
+- The local source inventory now includes exact AL1304 manual `11501189/02; 07/2024` (97 pages). See `master-al1304.json` for source hash, mapping locator and bounded read-only runtime observations; this is not an IODD sensor profile.
 
 ## Network separation
 

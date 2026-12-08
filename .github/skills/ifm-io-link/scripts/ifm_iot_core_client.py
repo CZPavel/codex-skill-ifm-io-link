@@ -7,6 +7,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import ssl
 import sys
 import time
@@ -41,6 +42,47 @@ SERVICE_SUFFIXES = {
     "isdu_read": "/iolreadacyclic",
     "isdu_write": "/iolwriteacyclic",
 }
+
+READ_SERVICES = {"getidentity", "gettree", "querytree", "getdata", "getdatamulti",
+                 "getsubscriberlist", "getsubscriptioninfo", "iolreadacyclic"}
+MUTATION_SERVICES = {
+    "setdata": "setdata", "iolwriteacyclic": "isdu-write",
+    "subscribe": "subscription", "unsubscribe": "subscription",
+    "createsubscription": "subscription", "deletesubscription": "subscription",
+    "settree": "master-config", "reboot": "master-config", "reset": "master-config",
+}
+_GUARDED_MUTATION = object()
+
+
+def canonical_address(address: str) -> str:
+    # Normalize before classifying: GET query strings, percent encoding and dot
+    # segments must never disguise a mutating service as a read.
+    if not isinstance(address, str) or not address or any(c in address for c in "?#\\"):
+        raise ToolError("Service address must be a plain local IoT Core path", EXIT_SAFETY)
+    decoded = urllib.parse.unquote(address)
+    if decoded != address or ":" in address or any(part in {".", ".."} for part in address.split("/")):
+        raise ToolError("Encoded, external or relative service addresses are not allowed", EXIT_SAFETY)
+    return "/" + address.strip("/")
+
+
+def classify_service(address: str) -> str:
+    path = canonical_address(address).lower()
+    leaf = path.rsplit("/", 1)[-1]
+    if leaf in READ_SERVICES:
+        return "read"
+    if leaf == "setdata" and path.endswith("/pdout/setdata"):
+        return "pdout-write"
+    return MUTATION_SERVICES.get(leaf, "unknown")
+
+
+def require_read_service(address: str) -> None:
+    classification = classify_service(address)
+    if classification != "read":
+        raise ToolError(
+            "Service is not approved as read-only; use the operation-specific guarded command "
+            "for mutations, or add an evidence-backed service classification",
+            EXIT_SAFETY, {"address": address, "classification": classification},
+        )
 
 
 def _redact(value: Any, secrets: list[str]) -> Any:
@@ -84,6 +126,7 @@ class IoTCoreClient:
         self.auth_mode = auth_mode
         self.code_format = code_format
         self._negotiated_code: str | int | None = None
+        self._readable_resources: set[str] | None = None
         self._ssl_context = ssl.create_default_context(cafile=str(ca_file) if ca_file else None)
         self._cid = int(time.time() * 1000) % 2_000_000_000
         self._username = os.environ.get("IFM_IOT_USERNAME")
@@ -196,26 +239,61 @@ class IoTCoreClient:
         if self._negotiated_code is not None:
             return self._negotiated_code
         failures = []
-        for code in ("request", 10):
-            try:
-                self._call_once("gettree", None, code)
-                self._negotiated_code = code
-                return code
-            except ToolError as exc:
-                failures.append({"format": code, "error": exc.message})
+        for address in ("gettree", "/getidentity"):
+            for code in ("request", 10):
+                try:
+                    self._call_once(address, None, code)
+                    self._negotiated_code = code
+                    return code
+                except ToolError as exc:
+                    failures.append({"address": address, "format": code, "error": exc.message})
         raise ToolError(
-            "Read-only gettree negotiation failed for both supported request codes",
+            "Read-only gettree/getidentity negotiation failed for both supported request codes",
             EXIT_DEVICE,
             {"attempts": failures},
         )
 
-    def call(self, address: str, data: Any = None, *, mutation: bool = False) -> dict[str, Any]:
+    def call(self, address: str, data: Any = None, *, mutation: bool = False,
+             _authorization: Any = None) -> dict[str, Any]:
+        classification = classify_service(address)
+        if classification != "read":
+            if not (mutation and _authorization is _GUARDED_MUTATION
+                    and classification in {"pdout-write", "isdu-write"}):
+                require_read_service(address)
+        elif mutation:
+            raise ToolError("Read service cannot be declared a mutation", EXIT_SAFETY)
+        if canonical_address(address).lower().endswith("/getdatamulti"):
+            paths = data.get("datatosend") if isinstance(data, dict) else None
+            if not isinstance(paths, list) or not paths:
+                raise ToolError("getdatamulti requires a nonempty datatosend address list")
+            for path in paths:
+                kind = classify_service(path)
+                if kind == "read":
+                    continue
+                if kind != "unknown":
+                    require_read_service(path)
+                # getdatamulti takes data-resource addresses on AL1304, not
+                # getdata service addresses. Prove each resource has a getdata
+                # child in the live tree; never append arbitrary service names.
+                if self._readable_resources is None:
+                    self.call("gettree")
+                if canonical_address(path) not in (self._readable_resources or set()):
+                    raise ToolError("Batch resource has no discovered getdata service", EXIT_SAFETY,
+                                    {"address": path})
         code = self._negotiate()
         # A mutation is sent exactly once. Format fallback occurs only in _negotiate()
-        # through read-only gettree requests.
-        return self._call_once(address, data, code)
+        # through read-only gettree/getidentity requests.
+        response = self._call_once(address, data, code)
+        if canonical_address(address).lower().endswith("/gettree"):
+            self._readable_resources = {
+                canonical_address(path)[:-len("/getdata")]
+                for path in _tree_strings(response.get("data"))
+                if path.lower().endswith("/getdata")
+            }
+        return response
 
     def direct_get(self, address: str) -> Any:
+        require_read_service(address)
         url = f"{self.base_url}/{address.lstrip('/')}"
         return self._send(
             urllib.request.Request(url, headers=self._headers(), method="GET")
@@ -250,9 +328,15 @@ def _tree_strings(value: Any, prefix: str = "") -> list[str]:
         if isinstance(direct, str):
             result.append(direct)
         identifier = value.get("identifier")
+        if not prefix and value.get("type") == "device" and isinstance(identifier, str) and re.fullmatch(
+            r"(?:[0-9A-Fa-f]{2}[-:]){5}[0-9A-Fa-f]{2}", identifier
+        ):
+            # Observed AL1304 gettree root is the device MAC. It is an identity,
+            # not a local service namespace (MAC-prefixed requests return 404).
+            identifier = None
         next_prefix = prefix
         if isinstance(identifier, str) and identifier:
-            next_prefix = f"{prefix.rstrip('/')}/{identifier}" if prefix else identifier
+            next_prefix = f"{prefix.rstrip('/')}/{identifier}" if prefix else "/" + identifier.lstrip("/")
             if "/" in next_prefix:
                 result.append(next_prefix)
         for key, item in value.items():
@@ -261,17 +345,40 @@ def _tree_strings(value: Any, prefix: str = "") -> list[str]:
     return result
 
 
-def discover_services(client: IoTCoreClient, port: int) -> dict[str, Any]:
+def discover_services(client: IoTCoreClient, port: int,
+                      port_path: str | None = None) -> dict[str, Any]:
     response = client.call("gettree")
-    candidates = sorted(set(_tree_strings(response.get("data"))))
+    candidates = sorted({canonical_address(path) for path in _tree_strings(response.get("data"))})
+    # Port identifiers are matched as complete path components, never suffixes
+    # across the master. An alternative model layout needs an explicit path
+    # obtained from its tree/profile; it is still checked against this tree.
+    if port_path:
+        root = canonical_address(port_path).rstrip("/")
+        labelled_ports = re.findall(r"/port\[(\d+)\](?:/|$)", root, re.I)
+        if labelled_ports and any(int(label) != port for label in labelled_ports):
+            raise ToolError("Explicit port path conflicts with --port", EXIT_SAFETY)
+        roots = [root] if any(path == root or path.startswith(root + "/") for path in candidates) else []
+    else:
+        roots = sorted({match.group(1) for path in candidates
+                        if (match := re.match(r"^(.*/port\[" + str(port) + r"\])(?:/|$)", path, re.I))})
+    scoped = [path for path in candidates if len(roots) == 1 and path.startswith(roots[0] + "/")]
+    if port_path and any(int(label) != port for path in scoped
+                         for label in re.findall(r"/port\[(\d+)\](?:/|$)", path, re.I)):
+        raise ToolError("Explicit port path includes a different labelled port", EXIT_SAFETY)
+    # Identity and data must belong to the same sensor subtree. Two devices
+    # below a selected port are ambiguous even when only one has a PDOut.
+    device_roots = sorted({path[:-len(suffix)] for path in scoped
+                           for name, suffix in SERVICE_SUFFIXES.items()
+                           if name != "getdatamulti" and path.lower().endswith(suffix)})
     typical = typical_services(port)
     services: dict[str, Any] = {}
     for logical, usual in typical.items():
         suffix = SERVICE_SUFFIXES[logical]
         matches = [
             value
-            for value in candidates
+            for value in (candidates if logical == "getdatamulti" else scoped)
             if value.rstrip("/").lower().endswith(suffix.lower())
+            and (logical == "getdatamulti" or len(device_roots) == 1)
         ]
         actual = matches[0] if len(matches) == 1 else None
         services[logical] = {
@@ -281,7 +388,37 @@ def discover_services(client: IoTCoreClient, port: int) -> dict[str, Any]:
             "discovered": actual is not None,
             "ambiguous_matches": matches if len(matches) > 1 else [],
         }
-    return {"services": services, "tree": response}
+    return {"port": port, "port_roots": roots, "device_roots": device_roots,
+            "services": services, "tree": response}
+
+
+def read_master_identity(client: IoTCoreClient,
+                         discovery: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Report only exact, uniquely discovered master identity fields.
+
+    No master model, firmware or serial is inferred from a sensor identity.
+    Unknown firmware layouts stay unknown until a profile/capture supplies them.
+    """
+    tree = discovery["tree"] if discovery else client.call("gettree")
+    candidates = sorted({canonical_address(path) for path in _tree_strings(tree.get("data"))})
+    aliases = {"serial_number": {"serialnumber"}, "product_id": {"productcode", "productname"},
+               "firmware": {"swrevision", "firmwarerevision", "firmwareversion", "softwareversion"},
+               "hardware": {"hwrevision", "hardwarerevision", "hardwareversion"}}
+    fields, evidence = {}, {}
+    for field, names in aliases.items():
+        matches = [path for path in candidates if len(path.split("/")) >= 3
+                   and path.lower().startswith("/deviceinfo/")
+                   and path.lower().split("/")[-1] == "getdata"
+                   and path.lower().split("/")[-2] in names
+                   and not re.search(r"/(?:port\[\d+\]|iolinkdevice)(?:/|$)", path, re.I)]
+        # Also exclude a profile-selected nonstandard sensor/port subtree.
+        if discovery:
+            matches = [path for path in matches if not any(path.startswith(root + "/")
+                       for root in discovery.get("port_roots", []))]
+        evidence[field] = {"matches": matches, "status": "discovered" if len(matches) == 1 else "unknown"}
+        if len(matches) == 1:
+            fields[field] = unwrap_value(client.call(matches[0]))
+    return {"identity": fields, "evidence": evidence}
 
 
 def require_service(discovery: dict[str, Any], logical: str) -> str:
@@ -363,6 +500,8 @@ def product_identity(value: Any) -> str:
 def read_identity(
     client: IoTCoreClient, port: int, discovery: dict[str, Any] | None = None
 ) -> dict[str, Any]:
+    if discovery is None:
+        discovery = discover_services(client, port)
     if discovery:
         paths = [
             require_service(discovery, "vendor_id"),
@@ -377,6 +516,10 @@ def read_identity(
             device_path(port, "productname/getdata"),
         ]
         multi_path = "/getdatamulti"
+    # AL1304 batch reads use data-resource paths; getdata service addresses can
+    # return an empty map with service code 200. Preserve exact discovered scope.
+    paths = [path[:-len("/getdata")] if path.lower().endswith("/getdata") else path
+             for path in paths]
     values = multi_values(client.call(multi_path, {"datatosend": paths}), paths)
     return {
         "vendor_id": numeric_identity(values[paths[0]]),
@@ -420,6 +563,7 @@ def mutation_gate(
     discovery: dict[str, Any],
 ) -> dict[str, Any]:
     required = {
+        "--expected-master-serial": args.expected_master_serial,
         "--expected-vendor-id": args.expected_vendor_id,
         "--expected-device-id": args.expected_device_id,
         "--expected-product": args.expected_product,
@@ -433,6 +577,10 @@ def mutation_gate(
         raise ToolError("Mutation gate is incomplete", EXIT_SAFETY, {"missing": missing})
     if args.confirm_product != args.expected_product:
         raise ToolError("--confirm-product must exactly match --expected-product", EXIT_SAFETY)
+    master = read_master_identity(client, discovery)
+    if str(master["identity"].get("serial_number", "")) != args.expected_master_serial:
+        raise ToolError("Master serial does not match the approved target", EXIT_SAFETY,
+                        {"master": master})
     _profile_identity_gate(profile, args)
     identity = read_identity(client, args.port, discovery)
     expected = {
@@ -446,7 +594,11 @@ def mutation_gate(
             EXIT_SAFETY,
             {"expected": expected, "actual": identity},
         )
-    return identity
+    # Keep the existing sensor identity output; the backup additionally binds it
+    # to the master, physical port and actual discovered sensor subtree.
+    return {**identity, "master": master["identity"], "port": args.port,
+            "port_root": discovery["port_roots"][0],
+            "device_root": discovery["device_roots"][0]}
 
 
 def save_backup(
@@ -631,6 +783,7 @@ def add_mutation_arguments(subparser: argparse.ArgumentParser) -> None:
     subparser.add_argument("--expected-vendor-id", type=int)
     subparser.add_argument("--expected-device-id", type=int)
     subparser.add_argument("--expected-product")
+    subparser.add_argument("--expected-master-serial")
     subparser.add_argument("--confirm-product")
     subparser.add_argument("--backup-file", type=Path)
     subparser.add_argument("--confirm-maintenance-window", action="store_true")
@@ -642,6 +795,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--base-url", required=True, help="Master endpoint, optionally /addbatch")
     result.add_argument("--timeout", type=float, default=5.0)
     result.add_argument("--port", type=int, default=1)
+    result.add_argument("--port-path", help="Exact port root from the model profile/live tree")
     result.add_argument("--ca-file", type=Path)
     result.add_argument(
         "--auth-mode", choices=("none", "ifm-json", "basic", "bearer"), default="none"
@@ -652,6 +806,8 @@ def parser() -> argparse.ArgumentParser:
     commands = result.add_subparsers(dest="command", required=True)
 
     commands.add_parser("identity")
+    commands.add_parser("master-identity")
+    commands.add_parser("api-identity", help="Read /getidentity without requiring tree access")
     commands.add_parser("tree")
     commands.add_parser("discover")
     query = commands.add_parser("querytree")
@@ -717,6 +873,7 @@ def dry_run(
                     "--expected-vendor-id",
                     "--expected-device-id",
                     "--expected-product",
+                    "--expected-master-serial",
                     "--confirm-product",
                     "--backup-file",
                     "--confirm-maintenance-window",
@@ -771,23 +928,28 @@ def main(argv: list[str] | None = None) -> int:
         identity: Any = None
 
         if operation == "identity":
-            identity = read_identity(client, args.port)
+            identity = read_identity(client, args.port, discover_services(client, args.port, args.port_path))
             data: Any = identity
+        elif operation == "master-identity":
+            data = read_master_identity(client, discover_services(client, args.port, args.port_path))
+            identity = data["identity"]
+        elif operation == "api-identity":
+            data = client.call("/getidentity")
         elif operation == "tree":
             data = client.call("gettree")
         elif operation == "discover":
-            data = discover_services(client, args.port)
+            data = discover_services(client, args.port, args.port_path)
         elif operation == "querytree":
             data = client.call("/querytree", parse_json_argument(args.data))
         elif operation == "pdin":
-            data = client.call(device_path(args.port, "pdin/getdata"))
+            data = client.call(require_service(discover_services(client, args.port, args.port_path), "pdin_read"))
         elif operation == "get":
             data = client.direct_get(args.address)
         elif operation == "call":
             data = client.call(args.address, parse_json_argument(args.data))
         elif operation == "isdu-read":
             data = client.call(
-                device_path(args.port, "iolreadacyclic"),
+                require_service(discover_services(client, args.port, args.port_path), "isdu_read"),
                 {"index": args.index, "subindex": args.subindex},
             )
         elif operation in {"pdout-write", "isdu-write", "system-command"}:
@@ -861,7 +1023,7 @@ def main(argv: list[str] | None = None) -> int:
                     args, {"adr": typical_write, "data": request_data}, profile
                 )
 
-            discovery = discover_services(client, args.port)
+            discovery = discover_services(client, args.port, args.port_path)
             write_path = require_service(discovery, logical_write)
             read_path = require_service(discovery, logical_read)
             identity = mutation_gate(args, client, profile, discovery)
@@ -895,7 +1057,12 @@ def main(argv: list[str] | None = None) -> int:
                 rollback=rollback,
                 readable_original_state=readable,
             )
-            write_response = client.call(write_path, request_data, mutation=True)
+            # Recheck identity after the pre-read before dispatching exactly once.
+            current_identity = mutation_gate(args, client, profile, discovery)
+            if current_identity != identity:
+                raise ToolError("Target identity changed after pre-read", EXIT_SAFETY)
+            write_response = client.call(write_path, request_data, mutation=True,
+                                         _authorization=_GUARDED_MUTATION)
 
             if operation == "system-command":
                 after = {

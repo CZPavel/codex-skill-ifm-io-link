@@ -1,6 +1,6 @@
 ---
 name: ifm-io-link
-description: Safe, evidence-driven integration for IFM and generic IO-Link masters, sensors, actuators, IODD files, IFM IoT Core REST/JSON, moneo REST/MQTT, ISDU, PDIn/PDOut, events, diagnostics, and industrial protocol selection. Use for Czech or English requests involving IFM, IO-Link, IODD XML/ZIP, AL13xx/AL19xx masters, O1D110, OPD101, DV2131, moneo, MQTT, OPC UA, PROFINET, EtherNet/IP, EtherCAT, Modbus TCP, process-data decoding, parameter reads, or guarded device writes. Do not use for unrelated networking or unapproved production/device mutations.
+description: Safe, evidence-driven integration for IFM and generic IO-Link masters, sensors, actuators, IODD files, IFM IoT Core REST/JSON, moneo REST/MQTT, ISDU, PDIn/PDOut, events, diagnostics, and industrial protocol selection. Use for Czech or English requests involving IFM, IO-Link, IODD XML/ZIP, AL13xx/AL15xx/AL19xx masters, AL1304, AL1590, O1D110, OPD101, DV2131, moneo, MQTT, OPC UA, PROFINET, EtherNet/IP, EtherCAT, Modbus TCP, process-data decoding, parameter reads, or guarded device writes. Do not use for unrelated networking or unapproved production/device mutations.
 ---
 
 # IFM and IO-Link workflow
@@ -24,6 +24,7 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 - IODD/model/scaling: `references/iodd-process-data.md`
 - Byte and bit order: `references/byte-order.md`
 - OPD101, BLOB boundary and OPD100 distinction: `references/device-opd101.md`
+- KTE309 and KTE111 IODD variant selection: `references/device-kte309.md`
 - IFM REST discovery/auth/TLS: `references/ifm-iot-core-rest.md`
 - Write gates/readback/rollback: `references/write-safety.md`
 - General evidence/troubleshooting: `references/workflow-safety.md`
@@ -31,6 +32,8 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 - Protocol selection: `references/protocol-selection.md`
 - Device/master specifics: `references/device-*.md`
 - Schema/profile collection: `references/device-profile.schema.json`, `references/device-profiles.json`
+- AL1304/AL1590 master capabilities and exact verification scope: `references/master-capabilities.md`, `references/master-al1304.json`, `references/master-al1590.json`
+- Local full evidence/machine retrieval: `references/knowledge-lookup.md`, `scripts/ifm_kb_lookup.py`
 - Provenance: `references/source-registry.json`
 
 ## Deterministic tools
@@ -50,7 +53,8 @@ Credentials come only from `IFM_IOT_USERNAME`, `IFM_IOT_PASSWORD`, `IFM_IOT_TOKE
 - State exact identity, revisions, evidence and source IDs.
 - Reject ambiguous variants/maps, wrong length/identity and unresolved measurement scale.
 - Evaluate special values before scaling.
-- Treat AL1304/AL1306 as master integration references, not sensor profiles.
+- Treat master capability profiles separately from sensor IODDs. AL1590 is not an AL13xx port-path template.
+- `identity` is sensor identity; `master-identity` reads master fields; `api-identity` reads `/getidentity` without assuming tree access. Bind mutations to `--expected-master-serial` and the exact discovered `--port-path` when required.
 - Never apply the OPD100 32-byte algorithm to OPD101 device ID 1261.
 - Never write without the complete gate, exclusive backup, ownership confirmation and rollback.
 - Never publish vendor binaries, credentials, private addresses or Codex state.

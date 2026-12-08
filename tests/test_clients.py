@@ -45,6 +45,8 @@ class IoTHandler(BaseHTTPRequestHandler):
         base = "/iolinkmaster/port[1]/iolinkdevice"
         return [
             "/getdatamulti",
+            "/deviceinfo/serialnumber/getdata",
+            "/deviceinfo/productcode/getdata",
             f"{base}/vendorid/getdata",
             f"{base}/deviceid/getdata",
             f"{base}/productname/getdata",
@@ -56,7 +58,7 @@ class IoTHandler(BaseHTTPRequestHandler):
         ]
 
     def do_GET(self):
-        if self.path.endswith("/bad-json"):
+        if self.path.endswith("/bad-json/getdata"):
             raw = b"not-json"
             self.send_response(200)
             self.send_header("Content-Length", str(len(raw)))
@@ -73,7 +75,7 @@ class IoTHandler(BaseHTTPRequestHandler):
         if request.get("code") != self.accepted_request_code:
             self._reply({"code": 400, "cid": request["cid"], "data": {}})
             return
-        if address == "/http-fail":
+        if address == "/http-fail/getdata":
             self._reply({"error": "transport"}, status=503)
             return
         port_base = "/iolinkmaster/port[1]/iolinkdevice"
@@ -85,6 +87,10 @@ class IoTHandler(BaseHTTPRequestHandler):
                     "data": {"addresses": self.addresses()},
                 }
             )
+        elif address == "/deviceinfo/serialnumber/getdata":
+            self._reply({"code": 200, "data": {"value": "MASTER-TEST-1"}})
+        elif address == "/deviceinfo/productcode/getdata":
+            self._reply({"code": 200, "data": {"value": "AL1304"}})
         elif address == "/getdatamulti":
             paths = request["data"]["datatosend"]
             values = {
@@ -97,7 +103,7 @@ class IoTHandler(BaseHTTPRequestHandler):
                     "code": 200,
                     "cid": request["cid"],
                     "data": {
-                        path: {"code": 200, "data": {"value": values[path]}}
+                        path: {"code": 200, "data": {"value": values[path + "/getdata" if not path.endswith("/getdata") else path]}}
                         for path in paths
                     },
                 }
@@ -122,7 +128,7 @@ class IoTHandler(BaseHTTPRequestHandler):
             key = (request["data"]["index"], request["data"]["subindex"])
             self.isdu[key] = request["data"]["value"]
             self._reply({"code": 200, "cid": request["cid"], "data": {}})
-        elif address == "/fail":
+        elif address == "/fail/getdata":
             self._reply({"code": 503, "cid": request["cid"], "data": {}})
         else:
             self._reply({"code": 404, "cid": request["cid"], "data": {}})
@@ -161,6 +167,8 @@ def mutation_args(url, backup, operation):
 def approvals(backup):
     return [
         "--apply",
+        "--expected-master-serial",
+        "MASTER-TEST-1",
         "--expected-vendor-id",
         "310",
         "--expected-device-id",
@@ -214,13 +222,13 @@ def test_iot_core_device_error_and_invalid_json():
     with iot_server() as url:
         client = ifm_client.IoTCoreClient(url)
         with pytest.raises(ToolError) as error:
-            client.call("/fail")
+            client.call("/fail/getdata")
         assert error.value.exit_code == EXIT_DEVICE
         with pytest.raises(ToolError) as error:
-            client.direct_get("/bad-json")
+            client.direct_get("/bad-json/getdata")
         assert error.value.exit_code == EXIT_TRANSPORT
         with pytest.raises(ToolError) as error:
-            client.call("/http-fail")
+            client.call("/http-fail/getdata")
         assert error.value.exit_code == EXIT_TRANSPORT
 
 
@@ -444,6 +452,8 @@ def test_live_selector_mismatch_refuses_conditional_pdout(tmp_path, capsys):
                 "--mode-value",
                 "V_OperatingMode=1",
                 "--apply",
+                "--expected-master-serial",
+                "MASTER-TEST-1",
                 "--expected-vendor-id",
                 "310",
                 "--expected-device-id",
@@ -554,3 +564,218 @@ def test_moneo_retries_429(monkeypatch):
     )
     assert client.get("/api/platform/v1/nodes", {}) == {"items": []}
     assert calls["count"] == 2
+
+class TreeClient:
+    def __init__(self, addresses):
+        self.addresses = addresses
+
+    def call(self, address, data=None):
+        assert address == 'gettree'
+        return {'code': 200, 'data': {'addresses': self.addresses}}
+
+
+@pytest.mark.parametrize('port', [1, 2])
+def test_discovery_scopes_identical_sensors_on_two_ports(port):
+    addresses = IoTHandler.addresses()
+    addresses += [p.replace('port[1]', 'port[2]') for p in addresses if 'port[1]' in p]
+    result = ifm_client.discover_services(TreeClient(addresses), port)
+    for key in ('vendor_id', 'device_id', 'product_name', 'pdin_read', 'pdout_read', 'pdout_write', 'isdu_read', 'isdu_write'):
+        assert f'/port[{port}]/' in ifm_client.require_service(result, key)
+
+
+def test_discovery_empty_port_never_falls_back():
+    result = ifm_client.discover_services(TreeClient(IoTHandler.addresses()), 2)
+    assert result['port_roots'] == []
+    for key in ('vendor_id', 'pdin_read', 'pdout_write', 'isdu_read', 'isdu_write'):
+        with pytest.raises(ToolError):
+            ifm_client.require_service(result, key)
+
+
+def test_discovery_rejects_multiple_master_or_device_subtrees():
+    addresses = IoTHandler.addresses()
+    addresses += [p.replace('/iolinkmaster/', '/othermaster/') for p in addresses if 'port[1]' in p]
+    result = ifm_client.discover_services(TreeClient(addresses), 1)
+    assert len(result['port_roots']) == 2
+    with pytest.raises(ToolError):
+        ifm_client.require_service(result, 'pdout_write')
+    addresses = IoTHandler.addresses() + ['/iolinkmaster/port[1]/seconddevice/pdin/getdata']
+    result = ifm_client.discover_services(TreeClient(addresses), 1)
+    assert len(result['device_roots']) == 2
+    with pytest.raises(ToolError):
+        ifm_client.require_service(result, 'pdout_write')
+
+
+def test_nonstandard_layout_requires_explicit_discovered_port_root():
+    # Synthetic layout exercises a different model shape, not an AL1590 HW claim.
+    addresses = [p.replace('/iolinkmaster/port[1]', '/solution/ports/X02') for p in IoTHandler.addresses()]
+    client = TreeClient(addresses)
+    assert not ifm_client.discover_services(client, 2)['services']['pdout_write']['discovered']
+    result = ifm_client.discover_services(client, 2, '/solution/ports/X02')
+    assert ifm_client.require_service(result, 'pdout_write').startswith('/solution/ports/X02/')
+    result = ifm_client.discover_services(client, 2, '/solution/ports/X03')
+    assert not result['services']['pdout_write']['discovered']
+    with pytest.raises(ToolError, match='conflicts'):
+        ifm_client.discover_services(client, 2, '/iolinkmaster/port[1]')
+
+
+@pytest.mark.parametrize('address', ['/iolinkmaster/port[1]/iolinkdevice/pdout/setdata', '/x/iolwriteacyclic', '/master/setdata', '/subscriptions/subscribe', '/subscriptions/unsubscribe', '/nodered/deploy', '/unknownservice', '/x/setdata?value=1', '/x/%73etdata', '//external.example/setdata', '/x/../setdata'])
+@pytest.mark.parametrize('method', ['call', 'direct_get'])
+def test_raw_entry_points_refuse_mutation_and_unknown_without_network(address, method, monkeypatch):
+    client = ifm_client.IoTCoreClient('http://127.0.0.1:1')
+    monkeypatch.setattr(client, '_send', lambda *_: pytest.fail('must not send'))
+    with pytest.raises(ToolError) as error:
+        getattr(client, method)(address)
+    assert error.value.exit_code == EXIT_SAFETY
+
+
+def test_mutation_boolean_and_batch_cannot_bypass_gate(monkeypatch):
+    client = ifm_client.IoTCoreClient('http://127.0.0.1:1')
+    monkeypatch.setattr(client, '_send', lambda *_: pytest.fail('must not send'))
+    with pytest.raises(ToolError):
+        client.call('/x/pdout/setdata', {'newvalue': '01'}, mutation=True)
+    with pytest.raises(ToolError):
+        client.call('/getdatamulti', {'datatosend': ['/x/pdout/setdata']})
+
+
+@pytest.mark.parametrize('command', ['call', 'get'])
+def test_raw_cli_write_refused_before_any_request(command, capsys):
+    with iot_server() as url:
+        code = ifm_client.main(['--base-url', url, command, ifm_client.device_path(1, 'pdout/setdata')])
+        assert code == EXIT_SAFETY
+        assert IoTHandler.requests == []
+        assert IoTHandler.writes == []
+        assert not json.loads(capsys.readouterr().out)['ok']
+
+
+def test_master_identity_has_scoped_evidence_and_no_sensor_fallback(capsys):
+    with iot_server() as url:
+        code = ifm_client.main(['--base-url', url, 'master-identity'])
+        payload = json.loads(capsys.readouterr().out)
+        assert code == 0
+        assert payload['identity'] == {'serial_number': 'MASTER-TEST-1', 'product_id': 'AL1304'}
+        assert payload['data']['evidence']['firmware']['status'] == 'unknown'
+    result = ifm_client.read_master_identity(TreeClient(['/iolinkmaster/port[1]/iolinkdevice/serialnumber/getdata']))
+    assert result['identity'] == {}
+
+
+def test_wrong_master_serial_refuses_before_write(tmp_path, capsys):
+    with iot_server() as url:
+        backup = tmp_path / 'master.json'
+        args = mutation_args(url, backup, 'pdout-write') + ['18'] + approvals(backup)
+        args[args.index('MASTER-TEST-1')] = 'OTHER-MASTER'
+        assert ifm_client.main(args) == EXIT_SAFETY
+        assert not IoTHandler.writes
+        assert not backup.exists()
+        capsys.readouterr()
+
+
+def test_identity_change_during_preread_refuses_write(tmp_path, capsys, monkeypatch):
+    original = ifm_client.IoTCoreClient.call
+    def changing_call(self, address, *args, **kwargs):
+        result = original(self, address, *args, **kwargs)
+        if address.endswith('/pdout/getdata'):
+            IoTHandler.identity['device'] = 9999
+        return result
+    monkeypatch.setattr(ifm_client.IoTCoreClient, 'call', changing_call)
+    with iot_server() as url:
+        backup = tmp_path / 'changed.json'
+        assert ifm_client.main(mutation_args(url, backup, 'pdout-write') + ['18'] + approvals(backup)) == EXIT_SAFETY
+        assert not IoTHandler.writes
+        assert backup.exists()
+        assert not json.loads(backup.read_text())['verified']
+        capsys.readouterr()
+
+
+def test_mutation_timeout_is_sent_once_after_read_negotiation(tmp_path, capsys, monkeypatch):
+    original = ifm_client.IoTCoreClient._call_once
+    sent = []
+    def timeout_write(self, address, data, code):
+        if address.endswith('/pdout/setdata'):
+            sent.append((address, code))
+            raise ToolError('Ambiguous timeout after send', EXIT_TRANSPORT)
+        return original(self, address, data, code)
+    monkeypatch.setattr(ifm_client.IoTCoreClient, '_call_once', timeout_write)
+    with iot_server(accepted_request_code=10) as url:
+        backup = tmp_path / 'timeout.json'
+        assert ifm_client.main(mutation_args(url, backup, 'pdout-write') + ['18'] + approvals(backup)) == EXIT_TRANSPORT
+        assert len(sent) == 1
+        assert sent[0][1] == 10
+        assert [x['adr'] for x in IoTHandler.requests[:2]] == ['gettree', 'gettree']
+        assert backup.exists()
+        assert not json.loads(backup.read_text())['verified']
+        capsys.readouterr()
+
+
+def test_explicit_parent_path_cannot_capture_wrong_labelled_port():
+    with pytest.raises(ToolError, match='different labelled port'):
+        ifm_client.discover_services(TreeClient(IoTHandler.addresses()), 2, '/iolinkmaster')
+
+
+def al1304_sanitized_tree():
+    # Minimal own fixture based on observed AL1304 shape; no private capture data.
+    def data(identifier):
+        return {'identifier': identifier, 'type': 'data', 'subs': [{'identifier': 'getdata', 'type': 'service'}]}
+    return {'identifier': '02-00-00-00-00-01', 'type': 'device', 'subs': [
+        {'identifier': 'getdatamulti', 'type': 'service'},
+        {'identifier': 'deviceinfo', 'type': 'structure', 'subs': [data(x) for x in ('productcode','serialnumber','swrevision','hwrevision')]},
+        {'identifier': 'iolinkmaster', 'type': 'structure', 'subs': [
+            {'identifier': 'port[4]', 'type': 'structure', 'subs': [
+                {'identifier': 'iolinkdevice', 'type': 'structure', 'subs': [data(x) for x in ('vendorid','deviceid','productname','pdin')]}
+            ]}
+        ]}
+    ]}
+
+
+def test_observed_al1304_root_and_batch_resource_contract(monkeypatch):
+    client = ifm_client.IoTCoreClient('http://127.0.0.1:1', code_format='string')
+    values = {'/deviceinfo/productcode': 'AL1304', '/deviceinfo/serialnumber': 'TEST-MASTER',
+              '/deviceinfo/swrevision': 'AL1x0x_cn_p2_v3.1.97', '/deviceinfo/hwrevision': 'AA',
+              '/iolinkmaster/port[4]/iolinkdevice/vendorid': 310,
+              '/iolinkmaster/port[4]/iolinkdevice/deviceid': 1313,
+              '/iolinkmaster/port[4]/iolinkdevice/productname': 'EIO330'}
+    requests = []
+    def reply(address, data, code):
+        requests.append((address,data))
+        if address == 'gettree':
+            return {'code': 200, 'data': al1304_sanitized_tree()}
+        if address == '/getdatamulti':
+            assert all(not path.endswith('/getdata') for path in data['datatosend'])
+            return {'code': 200, 'data': {path: {'code': 200, 'data': values[path]} for path in data['datatosend']}}
+        return {'code': 200, 'data': {'value': values[address.removesuffix('/getdata')]}}
+    monkeypatch.setattr(client, '_call_once', reply)
+    discovery = ifm_client.discover_services(client, 4)
+    assert discovery['port_roots'] == ['/iolinkmaster/port[4]']
+    assert ifm_client.read_identity(client,4,discovery) == {'vendor_id':310,'device_id':1313,'product_id':'EIO330'}
+    master = ifm_client.read_master_identity(client,discovery)
+    assert master['identity'] == {'serial_number':'TEST-MASTER','product_id':'AL1304', 'firmware':'AL1x0x_cn_p2_v3.1.97','hardware':'AA'}
+    assert all('02-00-00-00-00-01' not in address for address,_ in requests)
+    with pytest.raises(ToolError,match='no discovered getdata'):
+        client.call('/getdatamulti',{'datatosend':['/unknown/resource']})
+
+
+def test_batch_resource_validation_discovers_once_and_rejects_mutation_leaf(monkeypatch):
+    client=ifm_client.IoTCoreClient('http://127.0.0.1:1',code_format='string')
+    sent=[]
+    def reply(address,data,code):
+        sent.append(address)
+        return {'code':200,'data': al1304_sanitized_tree() if address=='gettree' else {}}
+    monkeypatch.setattr(client,'_call_once',reply)
+    client.call('/getdatamulti',{'datatosend':['/deviceinfo/productcode']})
+    assert sent == ['gettree','/getdatamulti']
+    with pytest.raises(ToolError):
+        client.call('/getdatamulti',{'datatosend':['/deviceinfo/productcode/setdata']})
+    assert sent == ['gettree','/getdatamulti']
+
+
+def test_getidentity_only_access_can_negotiate_without_tls_or_auth_bypass(monkeypatch):
+    client=ifm_client.IoTCoreClient('http://127.0.0.1:1')
+    sent=[]
+    def reply(address,data,code):
+        sent.append((address,code))
+        if address=='/getidentity':
+            return {'code':200,'data':{'security':{'securitymode':'enabled','passwordstatus':'must_change'}}}
+        raise ToolError('Only getidentity service allowed.',EXIT_DEVICE)
+    monkeypatch.setattr(client,'_call_once',reply)
+    result=client.call('/getidentity')
+    assert result['data']['security']['passwordstatus']=='must_change'
+    assert sent == [('gettree','request'),('gettree',10),('/getidentity','request'),('/getidentity','request')]

@@ -6,6 +6,7 @@ All mutation commands are dry-run unless `--apply` is present. Static profile, s
 
 - `--profile` and exact `--selector`;
 - `--expected-vendor-id`, `--expected-device-id`, `--expected-product`;
+- `--expected-master-serial` matching a live master read (not a remembered address);
 - exact `--confirm-product`;
 - a new `--backup-file` that will not overwrite an existing file;
 - `--confirm-maintenance-window`;
@@ -16,6 +17,17 @@ All mutation commands are dry-run unless `--apply` is present. Static profile, s
 The client sends a mutation only once. If request-code format is `auto`, it negotiates `"request"` versus numeric `10` using read-only `gettree` before the write.
 
 ## Operation-specific rules
+
+Port discovery is scoped to the requested port. If the model uses another layout,
+provide the exact discovered port root using global `--port-path`. A missing or
+empty target port must not fall back to another port, including an identical sensor.
+
+Raw `call` and `get` use the shared service classifier. Only approved read services
+are allowed; known mutations and unknown services fail closed and direct the caller
+to the guarded operation. HTTP GET is not proof of read-only behavior. There is no
+universal raw-write bypass. Master configuration, subscription and Node-RED writes
+are not implemented by this CLI: prepare an operation-specific identity, pre-read,
+backup/readback/cleanup workflow rather than pretending the sensor gate covers them.
 
 - `pdout-write`: requires one output process map, selected by `--process-id` or `--mode-value`; validates the full PDOut length.
 - `isdu-write`: permits only profile-declared read/write variables. It rejects read-only, write-only and index 2.

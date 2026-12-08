@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "model": "AL1590",
+  "firmware_scope": "Document 11620510/00 (03/2025); observed device firmware unknown",
+  "capabilities": [
+    {"id":"api_identity","interface":"IoT Core /getidentity","status":"runtime_verified","firmware_scope":"unknown; application component versions are not firmware identity","evidence":[{"source":"local hardware/READ_ONLY_HARDWARE_REPORT.md (not distributed)","locator":"AL1590 paragraph"}],"test":"2026-12-08 read-only API identity capture","limits":"Security enabled, passwordstatus must_change; tree denied. No private identity is distributed."},
+    {"id":"tree_port_read","interface":"IoT Core tree/port discovery","status":"unknown","firmware_scope":"unknown","evidence":[{"source":"local hardware/READ_ONLY_HARDWARE_REPORT.md (not distributed)","locator":"AL1590 paragraph"}],"test":"Tree read denied; trusted CA and legitimate configured access required","limits":"Do not infer AL13xx port paths or downgrade TLS/authentication."},
+    {"id":"opcua_mqtt_nodered","interface":"OPC UA / MQTT / Node-RED","status":"documented","firmware_scope":"SolutionBlock documentation; exact runtime support must be discovered","evidence":[{"source":"https://www.ifm.com/ee/en/shared/io-link/products/solutionblock","locator":"SolutionBlock product information; local AL159x_SOURCE_NOTES.md official source listing"}],"test":"not_run; documentation/source inventory only","limits":"No broker, OPC UA session, subscription or Node-RED deployment verified; no runtime clients implied."},
+    {"id":"profinet_mapping","interface":"PROFINET","status":"documented","firmware_scope":"11620510/00; 03/2025","evidence":[{"source":"AL1590-MAN-GB; SHA256 7de4a7ad72b356ed6da918b068f5cabdb6eb8dbb13baed3e153336a81142785f","locator":"PDF pp.67,111,117; AL159x source notes mapping summary"}],"test":"Source notes reviewed; no IO Controller test","limits":"Application output arbitration and controller connection matter. GSDML presence does not prove cyclic communication or mailbox."}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "model": "AL1304",
+  "firmware_scope": "Document 11501189/02 (07/2024); local read-only observation AL1x0x_cn_p2_v3.1.97 only",
+  "capabilities": [
+    {"id":"master_identity","interface":"IoT Core HTTP /deviceinfo/*/getdata","status":"runtime_verified","firmware_scope":"AL1x0x_cn_p2_v3.1.97; HW AA","evidence":[{"source":"local hardware/READ_ONLY_HARDWARE_REPORT.md (not distributed)","locator":"AL1304 and Client contract findings paragraphs"}],"test":"2026-12-08 read-only identity and tree capture","limits":"Root identifier is not a service path prefix. swrevision/hwrevision field names; exact serial stays local."},
+    {"id":"port_read","interface":"IoT Core PDIn and read-only ISDU","status":"runtime_verified","firmware_scope":"AL1x0x_cn_p2_v3.1.97","evidence":[{"source":"local hardware/READ_ONLY_HARDWARE_REPORT.md (not distributed)","locator":"AL1304 paragraph"}],"test":"Read-only empty-port and connected-device requests","limits":"Empty ports returned 503; connected PDIn returned service530/error00, not valid measurement. ISDU16/sub0 returned vendor name. No decode/write validation."},
+    {"id":"profinet_mapping","interface":"PROFINET IO Device","status":"documented","firmware_scope":"11501189/02; 07/2024; no FW equivalence inferred","evidence":[{"source":"AL1304-MAN-GB; SHA256 92927972903d506f94ce550add223cef048a71a43f99aa302b0334b042abd192","locator":"PDF pp.77–96; sections 11.2.2–11.2.4"}],"test":"Source notes reviewed; no cyclic controller test","limits":"Four Class A IO-Link ports; mapping concerns port process data/digital I/O, not proof of arbitrary PC↔PLC mailbox."},
+    {"id":"pc_profinet_mailbox","interface":"PC HTTP ↔ PROFINET controller","status":"unsupported_by_evidence","firmware_scope":"Observed device only","evidence":[{"source":"local hardware/READ_ONLY_HARDWARE_REPORT.md (not distributed)","locator":"PC↔PROFINET mailbox result"}],"test":"not_run: no configured IO Controller","limits":"not_proven does not mean model cannot support it. No ACK, cyclic timing or end-to-end transfer demonstrated."}
+  ]
+}
