@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "model": "AL1590",
-  "firmware_scope": "One authenticated lab unit runtime-verified as 1.7.0.2 on 2026-12-09. Reference manual 11620510/00 is explicitly FW 1.2.x.y; GSDML V2.43 in the 1.8.0.1 package is a separate static source, not runtime firmware evidence.",
+  "firmware_scope": "One authenticated AL1590 AB lab unit runtime-verified on 1.7.0.2 and after an online update to 1.8.0.1 on 2026-12-09. Manual 11620510/00 covers FW 1.2.x.y. GSDML V2.43 is separate static controller evidence.",
   "capabilities": [
     {
       "id": "api_identity",
@@ -81,6 +81,39 @@
       ],
       "test": "The built-in Function flow returned 42. Rollback restored the empty flow list and its original revision. The removed endpoint returned HTTP 404. The revoked token returned HTTP 401.",
       "limits": "Single directly connected lab unit with an empty baseline. Nonempty flow recovery, credentials/context restore and power-cycle persistence remain unverified."
+    },
+    {
+      "id": "online_firmware_update",
+      "interface": "Authenticated IoT Core firmware BLOB transfer and install",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 AB, 1.7.0.2 to 1.8.0.1 on 2026-12-09",
+      "evidence": [
+        {"source": "Authorized firmware trial (local-only)", "locator": "Verified SWU, pre-update snapshot, ordered stream acknowledgements, install result and post-update active ProductionSystem"}
+      ],
+      "test": "Online transfer accepted and automatic restart completed. The active production firmware read back as 1.8.0.1. HTTPS identity, authentication and observed settings were retained.",
+      "limits": "One exact package and transition. Hardware Recovery, downgrade, signature verification and full backup/restore remain separate checks."
+    },
+    {
+      "id": "node_red_admin_fw1801",
+      "interface": "IoT Core lifecycle and Node-RED 5.0.9 Admin API v2 on HTTPS TCP 1880",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 AB 1.8.0.1, Node-RED 5.0.9, directly connected XI1 lab, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized hardware trial (local-only)", "locator": "Start, Bearer login, CLI inventory, revision-aware deploy, HTTP result, rollback, restored endpoint 404, revoked token 401 and stopped"}
+      ],
+      "test": "The synthetic flow returned 42. The original empty flow list and revision were restored. Authenticated flows/state and diagnostics both returned HTTP 200 while the runtime operated.",
+      "limits": "No fieldbus or IO-Link devices connected. Nonempty flow recovery, credentials/context and persistence through a power-cycle await hardware evidence."
+    },
+    {
+      "id": "master_health_fw1801",
+      "interface": "Authenticated IoT Core batched health snapshot through diagnostics",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 AB 1.8.0.1 lab unit with IO-Link devices disconnected, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized CLI health captures (local-only)", "locator": "Device state, operating hours, temperature, supply current/voltage/supervision, fieldbus, service and per-port status"}
+      ],
+      "test": "Two captures returned 69 advertised entries each. The master provided per-item IoT codes. All eight disconnected PDIn reads returned 503. Device timestamps and host receipt time were kept separate.",
+      "limits": "The device clock reported 2023 during a 2026 capture. No history or alerts, live process sensors, MQTT or OPC UA session, or active fieldbus controller were tested."
     },
     {
       "id": "device_clock",

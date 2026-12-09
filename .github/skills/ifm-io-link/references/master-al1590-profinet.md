@@ -4,6 +4,12 @@
 
 The unit was identified as AL1590 with firmware **1.7.0.2** by authenticated IoT Core reads of `/deviceinfo/swrevision/getdata` and `/software/firmware/version/getdata`. HTTP and IoT result codes were both 200. This is one lab unit, not a claim for all AL1590 revisions. Its timestamps in IoT records were from 2023 while PC observation was in 2026; treat those timestamps as stale/incorrect device time, not fresh sample time. Source: sanitized facts from an authorized local capture (not distributed), `authenticated-readback.json`, these two locators and `application/node-red/{status,version}/getdata`.
 
+The same AL1590 AB was then updated online to **1.8.0.1** and retested
+with Node-RED **5.0.9**. The fieldbus remained EtherNet/IP with no active
+controller. [Firmware procedure](al1590-firmware.md) ·
+[Post-upgrade Node-RED](al1590-automation.md) ·
+[Monitoring and control coverage](master-al1590-monitoring.md).
+
 ### TLS and first login
 
 - IFM's updated first-setup guide is for FW 1.7.0.2 (2026-07-24 deck). Slide 6 says to connect with `https://<IP-address>` or `https://ifm-al1590-<serial-number>` (serial is on the unit label), with DHCP and link-local fallback. Slides 8–9 describe initial login and required default-password replacement. Slide 14 identifies System Settings controls for Security, Node-RED, NTP and system time, and warns that device time resets after power loss and affects certificate validity. Static source: `AL159x_First_Setup_updated.zip`, SHA-256 `b707538c8ef0b6b0e9578495c5462ca07de88287295b6c7968a49e9341506f91`, slides 6, 8–9, 14.
@@ -34,7 +40,7 @@ defines 230 (reboot), 232 (modified) and 902 (password change). The Application
 Tag trial returned 200. The additional codes are covered offline by the connector.
 No separate product-specific SDL was identified in the checked material.
 [CERT@VDE VDE-2026-158](https://certvde.com/de/advisories/VDE-2026-158/) lists
-`1.8.0.1` for remediation. The lab kept firmware `1.7.0.2` and Node-RED stopped.
+`1.8.0.1` for remediation. That version was subsequently installed and verified on the lab unit.
 
 ## PC ↔ PROFINET direction matrix
 

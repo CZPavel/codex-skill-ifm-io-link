@@ -12,7 +12,7 @@ Public bilingual Codex skill for IFM IO-Link and O2D542 integration. The shared 
 - Query moneo topology and historical data with a PAT from `MONEO_PAT`.
 - Use `ifmctl` or MCP for named targets, diagnostics, scoped mutations and bounded monitoring. Exercise an AL1304/O1D110 subset and an O2D542 subset over local HTTP, XML-RPC and PCIC transports.
 - Use O2D542 XML-RPC and PCIC for discovery, native backups, program management, camera-side AF/AE and fresh trigger results with correlated images. The [headless O2D542 runbook](.github/skills/ifm-io-link/references/o2d542-headless-service.md) covers guarded static IP, PROFINET disable, firmware service, reset and temporary IP recovery.
-- Use the [AL1590 CLI/API workflow](.github/skills/ifm-io-link/references/al1590-automation.md) for verified IoT Core HTTPS, identity, diagnostics and scoped Application Tag backup, write and restore. The same connector includes a revision-aware Node-RED Admin workflow for a fixed synthetic flow. The [AL1590 evidence and PLC matrix](.github/skills/ifm-io-link/references/master-al1590-profinet.md) records which parts ran on hardware.
+- Use the [AL1590 CLI/API workflow](.github/skills/ifm-io-link/references/al1590-automation.md) for verified IoT Core HTTPS, configuration and revision-aware Node-RED management. See the [online firmware update](.github/skills/ifm-io-link/references/al1590-firmware.md) and [monitoring coverage](.github/skills/ifm-io-link/references/master-al1590-monitoring.md) for hardware results from firmware 1.8.0.1.
 
 The canonical skill is `.github/skills/ifm-io-link`. Raw manuals, IODD packages, images, macros and working notes are intentionally excluded from publication. See [master capability guide](.github/skills/ifm-io-link/references/master-capabilities.md) and [verified KB lookup](.github/skills/ifm-io-link/references/knowledge-lookup.md). Documentation, simulations and read-only hardware captures have separate verification states; a capability profile does not authorize a write.
 
@@ -20,7 +20,7 @@ The canonical skill is `.github/skills/ifm-io-link`. Raw manuals, IODD packages,
 
 ```powershell
 $Installer = Join-Path $env:USERPROFILE ".codex\skills\.system\skill-installer\scripts\install-skill-from-github.py"
-python -X utf8 $Installer --repo CZPavel/codex-skill-ifm-io-link --ref v1.4.1 --path .github/skills/ifm-io-link --name ifm-io-link
+python -X utf8 $Installer --repo CZPavel/codex-skill-ifm-io-link --ref v1.5.0 --path .github/skills/ifm-io-link --name ifm-io-link
 ```
 
 The installer refuses an existing destination. Move the old installation to a verified backup path; do not delete it as the first step.

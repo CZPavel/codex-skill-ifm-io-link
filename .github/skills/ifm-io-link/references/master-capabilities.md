@@ -14,9 +14,11 @@ outside the publishable skill.
 
 AL1304 has bounded identity/tree/ISDU observations; no valid measurement or
 cyclic mailbox was established. One AL1590 lab unit was authenticated and read at
-FW 1.7.0.2. HTTPS succeeded with strict hostname validation and a target-specific
-leaf pin. A direct-XI1 test verified Node-RED start, Bearer authentication,
-deploy, execution, rollback and stop. MQTT and OPC UA runtime behavior remain open. Use
+FW 1.7.0.2 and after an online update to 1.8.0.1. HTTPS succeeded with strict
+hostname validation and a target-specific leaf pin. A direct-XI1 test verified
+Node-RED start, Bearer authentication, deploy, execution, rollback and stop on
+both versions. [AL1590 health snapshots](master-al1590-monitoring.md) cover
+available master telemetry. MQTT and OPC UA runtime behavior remain open. Use
 [the directional AL1590 reference](master-al1590-profinet.md) for the sourced HTTPS,
 application and controller Input/Output evidence. Never transfer an AL1304 endpoint, security feature,
 pinout, process map or firmware claim to AL1590 or AL1306.

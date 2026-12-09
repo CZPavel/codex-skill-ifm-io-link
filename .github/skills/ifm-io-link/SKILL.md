@@ -23,7 +23,7 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 
 - O2D542 and O2D5xx: use `references/o2d542-connector.md` for diagnosis, backup, AF/AE and PCIC. For direct IP, fieldbus, firmware and factory service on the verified O2D542 AA, read `references/o2d542-headless-service.md`. Pin the hardware identity and keep one operator.
 
-- AL1590: read `references/master-al1590-profinet.md` for TLS, onboarding, live 1.7.0.2 evidence and PLC boundaries. Use `references/al1590-automation.md` for the CLI, configuration backup/restore and Node-RED Admin workflow.
+- AL1590: use `references/al1590-automation.md` for CLI and Node-RED Admin on FW 1.7.0.2 and 1.8.0.1. Use `references/al1590-firmware.md` for the verified online update and `references/master-al1590-monitoring.md` for health data and control coverage. Read `references/master-al1590-profinet.md` for onboarding and PLC evidence.
 - Master, sensor and IODD requests: follow the IO-Link sequence above. Select a named target with read-only permissions by default. The shared CLI, MCP server and loopback simulator are documented in `references/shared-connector.md`.
 - Local document evidence: use the user-configured verified index and selection manifest. Device behavior must be tied to the exact model and firmware.
 
