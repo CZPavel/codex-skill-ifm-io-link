@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+
+- Accept the flat node-set inventory returned by Node-RED 4.1.4 when validating available flow types.
+- Document direct-XI1 hardware verification on AL1590 1.7.0.2, including HTTPS port 1880, Bearer login, CLI inventory, deployment, synthetic result, rollback to the original revision, token revocation and stop.
+
 ## 1.4.0
 
 - Add guarded headless O2D542 AA IP configuration, PROFINET disable, temporary recovery address, firmware service and factory reset through a Python API and CLI.

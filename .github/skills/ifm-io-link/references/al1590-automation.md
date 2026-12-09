@@ -102,29 +102,50 @@ scope and send named tool targets only.
 
 ## Embedded Node-RED workflow
 
-First obtain runtime status/version with `master-config-read`. Operate on a
-confirmed, already running runtime with reviewed startup effects. The lab copy
-of Node-RED `4.1.4-22` remained stopped. Its exposed lifecycle advertises a
-normal start and stop. A flow inventory while stopped and a manufacturer
-supported safe start remain open on that firmware. [IFM/CERT@VDE advisory](https://certvde.com/de/advisories/VDE-2026-158/).
+The direct-XI1 test used AL1590 AB firmware `1.7.0.2`, application version
+`4.1.4-22` and Admin API version report `4.1.4`. Start and stop are normal
+IoT Core service calls. Admin and application HTTP routes use HTTPS on
+TCP 1880 on this unit. The same hostname and verified leaf worked on
+ports 443 and 1880.
 
-For a verified Admin endpoint configure a private `backup_dir` and
-`node_red.admin_url`. For example:
+1. Use `master-config-read` to capture identity, firmware, status and
+   version. Before starting a stopped runtime, review stored-flow startup
+   effects or isolate the unit. This trial had one direct PC–XI1 connection,
+   with fieldbus and all X1–X8 devices disconnected.
+2. Discover the exact `application/node-red/status/start` and `stop`
+   addresses in the authenticated tree. Send one IoT Core request to the
+   full `start` address, with the normal auth envelope and no `data` field.
+   The test received HTTP 200 / IoT 200. Poll authenticated
+   `application/node-red/status/getdata` with a deadline until it reports
+   `running`. The Admin port can become ready after the IoT status changes.
+3. Use the certificate SAN hostname and the enrolled trust on
+   `https://<master-host>:1880`. Check `GET /auth/login` for
+   `type: credentials`. On this unit the AL1590 administrator credentials
+   were accepted by the Node-RED login. POST a form to `/auth/token` over
+   that verified TLS connection with `client_id=node-red-admin`,
+   `grant_type=password`, a `scope` of `read` for inspection or `*` for
+   the approved deploy and rollback, and the `username` and `password`
+   fields. Pass the returned Bearer token through the Node-RED token
+   environment reference. Keep credentials and tokens out of commands
+   recorded in shell history and out of backups. Unauthenticated Admin
+   reads returned 401.
+
+Configure a private `backup_dir` and a `node_red` section such as:
 
 ```json
 {
-  "admin_url": "https://al1590-host.example/admin",
+  "admin_url": "https://al1590-host.example:1880",
   "token_env": "AL1590_NODE_RED_TOKEN",
   "runtime_state": "running",
   "backup_restore_reviewed": true
 }
 ```
 
-The hostname, scheme, port and path must describe the observed Admin API.
-This example shows configuration syntax. Use a separate Admin credential.
-Set the runtime and backup assertions only after observing them. An HTTP-only
-Admin endpoint requires documented physical and network isolation and explicit
-`allow_isolated_http`; the client disallows credentials in that mode.
+Match the hostname in the IoT Core target URL so the connector can reuse
+its explicit route and pinned HTTPS transport. Set the runtime and backup
+assertions after observing the state and checking backup coverage. This
+unit used the Admin API at the root path. The earlier FW 1.2.x.y manual's
+plain HTTP example does not apply to the observed 1.7.0.2 endpoint.
 
 ```powershell
 ifmctl --target al1590-lab node-red-inspect
@@ -134,6 +155,7 @@ ifmctl --target al1590-lab node-red-plan --run-id bench --path plan.json
 ifmctl --target al1590-lab node-red-deploy --plan-file plan.json --receipt-file receipt.json
 ifmctl --target al1590-lab node-red-deploy --plan-file plan.json --receipt-file receipt.json --apply --confirm-runtime-reviewed
 ifmctl --target al1590-lab node-red-verify --receipt-file receipt.json
+# GET the synthetic application endpoint before rollback.
 ifmctl --target al1590-lab node-red-rollback --receipt-file receipt.json --path rollback.json --apply --confirm-runtime-reviewed
 ```
 
@@ -141,10 +163,18 @@ The same operations are exposed as MCP tools, for example
 `ifm_node_red_plan`. Create the flow from Python with
 `ifm_connector.node_red.generate_synthetic_flow("bench")`. It performs one
 bounded application GET at `/ifm-lab/bench/synthetic` with deterministic
-output `value: 42` and `quality: "synthetic"`. Confirm the application base
-URL separately from the Admin URL. Test the endpoint once after readback and
-confirm it disappears after rollback. This sequence ran on an isolated local
-Node-RED runtime. The embedded run remains blocked on the lab unit.
+output `value: 42` and `quality: "synthetic"`. Confirm the application
+base path from `GET /settings` (`httpNodeRoot` was `/` here). The physical
+AL1590 returned HTTP 200 with the expected synthetic result. After rollback,
+`GET /flows` matched both the original empty flow list and its revision,
+and the application endpoint returned HTTP 404.
+
+Revoke the Bearer token by sending a JSON object with the `token` property
+to `POST /auth/revoke` using that same token in the Authorization header.
+The test returned 200 and a subsequent authenticated Admin read with the
+revoked token returned 401. If the original state was `stopped`, call the
+discovered IoT Core `stop` service once, then verify `stopped` and check
+that TCP 1880 no longer accepts a connection.
 
 The Admin client uses v2 `rev`, the complete merged configuration and
 `Node-RED-Deployment-Type: nodes`. On conflict it refreshes without retry.
@@ -154,4 +184,10 @@ configuration. Use a manufacturer-supported procedure to protect runtime
 credentials and context. Verify rollback of owned nodes and preserve changes
 made to other flows after the initial export.
 
-[Node-RED Admin API v2](https://nodered.org/docs/api/admin/methods/post/flows/).
+The hardware trial used an empty flow baseline and establishes restoration of
+that configuration. Nonempty flows, restoration of credentials or persistent
+context, and power-cycle persistence remain outside the hardware evidence.
+
+[Node-RED Admin authentication](https://nodered.org/docs/api/admin/oauth) ·
+[Node-RED Admin API v2](https://nodered.org/docs/api/admin/methods/post/flows/) ·
+[IFM/CERT@VDE advisory](https://certvde.com/de/advisories/VDE-2026-158/).

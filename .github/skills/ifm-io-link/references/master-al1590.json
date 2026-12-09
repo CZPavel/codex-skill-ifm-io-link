@@ -67,8 +67,20 @@
         {"source": "Authorized sanitized lab capture (local-only)", "locator": "authenticated reads /application/node-red/status/getdata and /application/node-red/version/getdata; authenticated tree lists status start/stop services"},
         {"source": "AL159x First Setup, FW 1.7.0.2", "locator": "IFM official package AL159x_First_Setup_updated.zip, SHA-256 b707538c8ef0b6b0e9578495c5462ca07de88287295b6c7968a49e9341506f91, slide 14"}
       ],
-      "test": "Observed state stopped; reported Node-RED version 4.1.4-22. Start and stop were not called.",
-      "limits": "Start is blocked because stored flows were not inspectable and runtime isolation was not established. Do not start until flows can be inspected or the runtime is isolated. Editor auth/TLS/port, installed nodes, flow state, deployment semantics, persistence and rollback remain unknown on this unit. Manual 11620510/00 pp.133 applies to FW 1.2.x.y only."
+      "test": "IoT Core start and stop both returned HTTP 200 and IoT 200. Observed stopped, running, then restored stopped. Reported version 4.1.4-22. TCP 1880 no longer accepted connections after stop.",
+      "limits": "Direct PC connection via XI1, with fieldbus and X1–X8 disconnected. Review stored-flow startup effects or isolate the unit before starting. Manual 11620510/00 p.133 applies to FW 1.2.x.y only."
+    },
+    {
+      "id": "node_red_admin",
+      "interface": "Node-RED Admin API v2 over pinned HTTPS TCP 1880 with Bearer authentication",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 AB, 1.7.0.2; Node-RED 4.1.4-22 with Admin version report 4.1.4; 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized AL1590 hardware trial (local-only)", "locator": "Admin login, CLI inventory, baseline export, dry-run, deploy, application HTTP 200, rollback, restored endpoint 404, token revoke and stop"},
+        {"source": "Node-RED Admin API v2", "locator": "Authentication; GET/POST /flows; rev; deployment type nodes"}
+      ],
+      "test": "The built-in Function flow returned 42. Rollback restored the empty flow list and its original revision. The removed endpoint returned HTTP 404. The revoked token returned HTTP 401.",
+      "limits": "Single directly connected lab unit with an empty baseline. Nonempty flow recovery, credentials/context restore and power-cycle persistence remain unverified."
     },
     {
       "id": "device_clock",
@@ -90,7 +102,7 @@
         {"source": "AL159x First Setup, FW 1.7.0.2", "locator": "IFM official package AL159x_First_Setup_updated.zip, slides 16–20 and 32–35"},
         {"source": "AL159x Node-RED Startup Package", "locator": "IFM official package Startup_Package_AL159x_V1.1.zip; internal sample-flow directory is labeled V1.0"}
       ],
-      "test": "No broker, OPC UA session, subscription or Node-RED flow was run.",
+      "test": "No broker, OPC UA session or subscription test used the native services. The synthetic Node-RED trial used only its own HTTPS endpoint.",
       "limits": "Native MQTT/OPC UA service support does not establish a corresponding Node-RED client node or current enablement. Sample flows contain fixed endpoints and write-capable requests; inspect before use."
     },
     {
