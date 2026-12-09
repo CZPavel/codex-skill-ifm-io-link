@@ -131,3 +131,77 @@ earlier `1.25.9509 → 1.33.30` was verified through Vision Assistant.
 Observe the actual installed version when a newer image is used.
 
 [Vendor headless updater source](https://github.com/ifm/o2x5xx-python/blob/52530462298bd56ea98a4523b189cb5ff03681c7/examples/O2X5xx/update_scripts/o2x5xx_multi_fw_updater.py)
+
+## Reusable local service implementation
+
+`scripts/o2d542_service.py` calls the same stdlib-only
+`ifm_connector.o2d_service.O2DService` API available to connector integrations.
+Operations are `service-network`, `service-profinet-disable`, `service-firmware`
+`service-factory-reset` and `service-temporary-address`. No service operation runs on import. Without
+`apply: true`, planning is fully offline and opens no connection.
+
+```powershell
+python scripts/o2d542_service.py service-network --config target.json --arguments service.json
+```
+
+The target JSON uses the existing O2DAdapter configuration (`host`, finite
+`timeout`, optional `password_env`) with `permissions.write: true`, the exact
+operation in `permissions.operations`, `model: "O2D542"`, an exact `mac`, and
+`firmware: "1.33.30"`. Passwords stay in the configured environment variable.
+Other baseline firmware versions are deliberately rejected by this service.
+
+All apply arguments require `backup_dir`, a **new** `journal` filename,
+`exclusive_operator_confirmed: true`, and a concrete `rollback_plan` string.
+`wait_seconds` defaults to 90 and is capped at 600 per verification phase;
+individual requests also have finite timeouts. The native backup is created
+before the first service mutation. Journals retain each phase before dispatch;
+an existing journal cannot be reused. After uncertainty, inspect mode and state
+before constructing another operation; a new filename is not permission to retry.
+The API returns `outcome: "uncertain"` when a dispatched mutation cannot be
+verified. The standalone command then exits with code 2.
+
+- Network: `address`, `mask`, `gateway`, `address_available_confirmed: true`,
+  and `physical_recovery_confirmed: true`. Static IPv4 only; DHCP is disabled.
+  Saved settings and static mode are checked again after a normal reboot.
+- PROFINET disable: verifies the device advertises None (`"0"`), stages and
+  reads it back, saves, and checks persistence after a normal reboot.
+- Factory reset: `physical_recovery_confirmed: true`, `verify_host` reachable
+  through a prepared factory subnet, and nonempty `expected_factory_parameters`
+  mapping of exact Main API fields to expected strings. An empty application
+  list and the supplied factory fields must be observed. Camera storage and
+  applications can be erased; rollback is an external native restore workflow.
+- Firmware: `package` (local vendor SWU), explicit `package_sha256`,
+  `package_compatibility_confirmed: true`, `expected_firmware`, and lab
+  `interface` IPv4. Verify source, hardware revision and upgrade path separately;
+  the hash establishes package identity, not vendor authenticity. Persistent
+  static IPv4 mode is required. Recovery discovery must show the same MAC at
+  the expected host in `golden` mode; upload is sent once from an idle recovery.
+  Only terminal status `3` / error `0` permits return to live. Final live
+  identity and firmware are checked with a fresh adapter. Never repeat an upload
+  or reset after a missing response.
+
+For a reset device on another subnet, `service-temporary-address` implements the
+version-specific 20-byte MAC-targeted packet above. It requires the common gates
+(including `physical_recovery_confirmed: true`), `interface`, `interface_mask`,
+`original_host`, temporary `address`, `address_available_confirmed: true`,
+`arp_check_confirmed: true`, and `recovery_backup_dir` pointing to the retained
+native pre-reset backup. Because the original subnet may be unreachable, this
+operation validates the backup manifest's exact model/MAC/firmware/device type
+and native device archive hash/ZIP CRC instead of obtaining a new export before
+the datagram. The common `backup_dir` argument is still required but no second
+export is attempted before temporary recovery. Verify address availability with
+local discovery and an operator ARP check on the isolated segment; discovery
+absence alone does not establish availability. Current discovery must show the
+exact MAC, O2D542 and `original_host`, with no device at the proposed address.
+The single datagram is bound to the explicit interface and sent only to that
+interface subnet's broadcast address, never the limited global broadcast.
+Fresh XML-RPC identity and `IPAddressConfig="3"` must then match the scope.
+Discovery may retain the stored address. Follow with `service-network` to save
+permanent addressing before reboot. No automatic replay is performed.
+
+For factory reset, prepare a reachable factory-subnet route for immediate
+`verify_host` verification; if that verification is uncertain, use the retained
+pre-reset backup for the separately guarded temporary recovery command and read
+actual factory state before the permanent network command. Runtime
+hardware acceptance of this reusable implementation remains separate from the
+bench evidence above; offline tests exercise safety and orchestration only.

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from common import EXIT_DEVICE, EXIT_SAFETY, EXIT_TRANSPORT, ToolError, emit, envelope, fail
+from ifm_connector.verified_https import build_device_opener
 from decode_process_data import (
     normalize_hex,
     parse_mode_values,
@@ -52,6 +53,7 @@ MUTATION_SERVICES = {
     "settree": "master-config", "reboot": "master-config", "reset": "master-config",
 }
 _GUARDED_MUTATION = object()
+_MASTER_TAG_MUTATION = object()
 
 
 def canonical_address(address: str) -> str:
@@ -111,41 +113,62 @@ class IoTCoreClient:
         ca_file: Path | None = None,
         auth_mode: str = "none",
         code_format: str = "auto",
+        auth_env: dict[str, str] | None = None,
+        tls_leaf_sha256: str | None = None,
+        connect_address: str | None = None,
+        source_ip: str | None = None,
+        interface_index: int | None = None,
     ):
         parsed = urllib.parse.urlparse(base_url)
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise ToolError("base URL must be an absolute http:// or https:// URL")
-        if parsed.username or parsed.password:
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ToolError("Do not embed credentials in the base URL")
         if auth_mode != "none" and parsed.scheme != "https":
             raise ToolError("Authentication requires an https:// endpoint", EXIT_SAFETY)
         if ca_file is not None and not ca_file.is_file():
             raise ToolError(f"CA file does not exist: {ca_file}")
+        if parsed.scheme != "https" and any(v is not None for v in (
+            tls_leaf_sha256, connect_address, source_ip, interface_index,
+        )):
+            raise ToolError("Explicit local TLS routing settings require HTTPS", EXIT_SAFETY)
         self.base_url = base_url.rstrip("/")
+        self.origin = f"{parsed.scheme}://{parsed.netloc}"
         self.timeout = timeout
         self.auth_mode = auth_mode
         self.code_format = code_format
         self._negotiated_code: str | int | None = None
         self._readable_resources: set[str] | None = None
-        self._ssl_context = ssl.create_default_context(cafile=str(ca_file) if ca_file else None)
+        self._opener, self._ssl_context = build_device_opener(
+            ca_file=ca_file, tls_leaf_sha256=tls_leaf_sha256, connect_address=connect_address,
+            source_ip=source_ip, interface_index=interface_index,
+        )
         self._cid = int(time.time() * 1000) % 2_000_000_000
-        self._username = os.environ.get("IFM_IOT_USERNAME")
-        self._password = os.environ.get("IFM_IOT_PASSWORD")
-        self._token = os.environ.get("IFM_IOT_TOKEN")
-        self._secrets = [
-            item for item in (self._username, self._password, self._token) if item
-        ]
+        defaults = {"username": "IFM_IOT_USERNAME", "password": "IFM_IOT_PASSWORD", "token": "IFM_IOT_TOKEN"}
+        self._auth_env = defaults if auth_env is None else auth_env
+        if not isinstance(self._auth_env, dict) or any(
+            k not in defaults or not isinstance(v, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", v)
+            for k, v in self._auth_env.items()
+        ):
+            raise ToolError("auth_env must map credential roles to environment variable names", EXIT_SAFETY)
+        self._username = os.environ.get(self._auth_env.get("username", ""))
+        self._password = os.environ.get(self._auth_env.get("password", ""))
+        self._token = os.environ.get(self._auth_env.get("token", ""))
+        credentials = [item for item in (self._username, self._password, self._token) if item]
+        self._secrets = credentials + [base64.b64encode(item.encode()).decode("ascii") for item in credentials]
+        if self._username and self._password:
+            self._secrets.append(base64.b64encode(f"{self._username}:{self._password}".encode()).decode("ascii"))
         self._validate_auth()
 
     def _validate_auth(self) -> None:
         missing = []
         if self.auth_mode in {"ifm-json", "basic"}:
             if not self._username:
-                missing.append("IFM_IOT_USERNAME")
+                missing.append(self._auth_env.get("username", "auth_env.username"))
             if not self._password:
-                missing.append("IFM_IOT_PASSWORD")
+                missing.append(self._auth_env.get("password", "auth_env.password"))
         elif self.auth_mode == "bearer" and not self._token:
-            missing.append("IFM_IOT_TOKEN")
+            missing.append(self._auth_env.get("token", "auth_env.token"))
         if missing:
             raise ToolError(
                 "Authentication environment is incomplete",
@@ -170,21 +193,21 @@ class IoTCoreClient:
 
     def _send(self, request: urllib.request.Request) -> Any:
         try:
-            with urllib.request.urlopen(
-                request, timeout=self.timeout, context=self._ssl_context
-            ) as response:
+            with self._opener.open(request, timeout=self.timeout) as response:
                 raw = response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
             raise ToolError(
                 f"HTTP {exc.code}: {exc.reason}",
                 EXIT_TRANSPORT,
-                {"response_body": _redact(detail[:1000], self._secrets)},
+                {"http_status": exc.code, "response_body": _redact(detail[:1000], self._secrets)},
             ) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            reason = getattr(exc, "reason", exc)
             raise ToolError(
                 f"Transport failure: {_redact(str(exc), self._secrets)}",
                 EXIT_TRANSPORT,
+                {"stage": "tls_verification" if isinstance(reason, ssl.SSLCertVerificationError) else "transport"},
             ) from exc
         try:
             return json.loads(raw.decode("utf-8"))
@@ -210,24 +233,29 @@ class IoTCoreClient:
             }
         return body
 
+    def _check_reply(self, response: Any, *, mutation: bool = False) -> dict[str, Any]:
+        if not isinstance(response, dict):
+            raise ToolError("IoT Core response is not a JSON object", EXIT_DEVICE)
+        response_code = response.get("code")
+        allowed = {200, "200", 230, "230", 232, "232"} if mutation else {200, "200"}
+        if not isinstance(response_code, (str, int)) or response_code not in allowed:
+            details = {"iot_code": response_code, "response": _redact(response, self._secrets)}
+            if response_code in (902, "902"):
+                details["password_change_required"] = True
+            raise ToolError(f"IoT Core service failed with code {response_code!r}", EXIT_DEVICE, details)
+        return response
+
     def _call_once(self, address: str, data: Any, code: str | int) -> dict[str, Any]:
+        if re.match(r"^/ifm-AL1590-\d+/", address):
+            address = address[1:]
         request = urllib.request.Request(
             self.base_url,
             data=json.dumps(self._body(address, data, code)).encode("utf-8"),
             headers=self._headers(),
             method="POST",
         )
-        response = self._send(request)
-        if not isinstance(response, dict):
-            raise ToolError("IoT Core response is not a JSON object", EXIT_DEVICE)
-        response_code = response.get("code")
-        if response_code not in (200, "200"):
-            raise ToolError(
-                f"IoT Core service failed with code {response_code!r}",
-                EXIT_DEVICE,
-                {"response": _redact(response, self._secrets)},
-            )
-        return response
+        mutation = classify_service(address) in {"setdata", "pdout-write", "isdu-write"}
+        return self._check_reply(self._send(request), mutation=mutation)
 
     def _negotiate(self) -> str | int:
         if self.code_format == "string":
@@ -257,8 +285,11 @@ class IoTCoreClient:
              _authorization: Any = None) -> dict[str, Any]:
         classification = classify_service(address)
         if classification != "read":
-            if not (mutation and _authorization is _GUARDED_MUTATION
-                    and classification in {"pdout-write", "isdu-write"}):
+            guarded_io = _authorization is _GUARDED_MUTATION and classification in {"pdout-write", "isdu-write"}
+            guarded_tag = (_authorization is _MASTER_TAG_MUTATION and classification == "setdata" and
+                           re.fullmatch(r"/(?:ifm-AL1590-\d+/)?devicetag/applicationtag/setdata",
+                                        canonical_address(address)))
+            if not (mutation and (guarded_io or guarded_tag)):
                 require_read_service(address)
         elif mutation:
             raise ToolError("Read service cannot be declared a mutation", EXIT_SAFETY)
@@ -283,7 +314,12 @@ class IoTCoreClient:
         code = self._negotiate()
         # A mutation is sent exactly once. Format fallback occurs only in _negotiate()
         # through read-only gettree/getidentity requests.
-        response = self._call_once(address, data, code)
+        try:
+            response = self._call_once(address, data, code)
+        except ToolError as exc:
+            if address != "gettree" or (exc.diagnostics or {}).get("iot_code") not in (404, "404"):
+                raise
+            response = self._call_once("/gettree", data, code)
         if canonical_address(address).lower().endswith("/gettree"):
             self._readable_resources = {
                 canonical_address(path)[:-len("/getdata")]
@@ -292,12 +328,14 @@ class IoTCoreClient:
             }
         return response
 
-    def direct_get(self, address: str) -> Any:
+    def direct_get(self, address: str, *, public_identity: bool = False) -> Any:
         require_read_service(address)
-        url = f"{self.base_url}/{address.lstrip('/')}"
-        return self._send(
-            urllib.request.Request(url, headers=self._headers(), method="GET")
-        )
+        if public_identity and canonical_address(address) != "/getidentity":
+            raise ToolError("Unauthenticated origin read is restricted to getidentity", EXIT_SAFETY)
+        url = f"{self.origin if public_identity else self.base_url}/{address.lstrip('/')}"
+        headers = {"Accept": "application/json"} if public_identity else self._headers()
+        value = self._send(urllib.request.Request(url, headers=headers, method="GET"))
+        return self._check_reply(value) if isinstance(value, dict) and "code" in value else value
 
 
 def device_path(port: int, suffix: str) -> str:
@@ -401,13 +439,20 @@ def read_master_identity(client: IoTCoreClient,
     """
     tree = discovery["tree"] if discovery else client.call("gettree")
     candidates = sorted({canonical_address(path) for path in _tree_strings(tree.get("data"))})
+    root = tree.get("data", {})
+    namespace = root.get("identifier") if isinstance(root, dict) and root.get("type") == "device" else None
+    bases = ["/deviceinfo/"]
+    if isinstance(namespace, str) and re.fullmatch(r"ifm-AL1590-\d+", namespace):
+        bases.append(f"/{namespace.lower()}/deviceinfo/")
     aliases = {"serial_number": {"serialnumber"}, "product_id": {"productcode", "productname"},
                "firmware": {"swrevision", "firmwarerevision", "firmwareversion", "softwareversion"},
                "hardware": {"hwrevision", "hardwarerevision", "hardwareversion"}}
+    if len(bases) == 2:
+        aliases["product_id"] = {"productcode"}
     fields, evidence = {}, {}
     for field, names in aliases.items():
         matches = [path for path in candidates if len(path.split("/")) >= 3
-                   and path.lower().startswith("/deviceinfo/")
+                   and any(path.lower().startswith(base) for base in bases)
                    and path.lower().split("/")[-1] == "getdata"
                    and path.lower().split("/")[-2] in names
                    and not re.search(r"/(?:port\[\d+\]|iolinkdevice)(?:/|$)", path, re.I)]
@@ -909,12 +954,12 @@ def _read_related_parameters(
     return result
 
 
-def execute(args: argparse.Namespace) -> dict[str, Any]:
+def execute(args: argparse.Namespace, *, client: IoTCoreClient | None = None) -> dict[str, Any]:
     """Execute a parsed request without writing to protocol stdout."""
     operation = args.command
     target = {"base_url": args.base_url, "port": args.port}
     validate_port(args.port)
-    client = IoTCoreClient(
+    client = client or IoTCoreClient(
         args.base_url,
         args.timeout,
         ca_file=args.ca_file,

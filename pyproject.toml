@@ -14,11 +14,13 @@ dependencies = []
 ifmctl = "ifm_connector.cli:main"
 ifm-mcp = "ifm_connector.mcp_server:main"
 ifm-simulator = "ifm_connector.simulator:main"
+ifm-o2d542-service = "o2d542_service:main"
+ifm-al1590-onboard = "al1590_onboard:main"
 
 [tool.setuptools]
 packages = ["ifm_connector"]
 package-dir = {"" = ".github/skills/ifm-io-link/scripts"}
-py-modules = ["common", "decode_process_data", "ifm_iot_core_client", "ifm_kb_lookup", "inspect_iodd", "moneo_api_client", "opd_profile_frames", "verify_sources"]
+py-modules = ["al1590_onboard", "common", "decode_process_data", "ifm_iot_core_client", "ifm_kb_lookup", "inspect_iodd", "moneo_api_client", "o2d542_service", "opd_profile_frames", "verify_sources"]
 
 [tool.setuptools.dynamic]
 version = {file = "VERSION"}

@@ -11,6 +11,7 @@ from typing import Any
 from common import EXIT_DEVICE, EXIT_SAFETY, ToolError
 from decode_process_data import decode
 from . import reference_path
+from .al1590 import AL1590, OPERATIONS as AL1590_OPERATIONS
 import ifm_iot_core_client as legacy
 
 PROFILE_PATH = reference_path("device-profiles.json")
@@ -33,10 +34,16 @@ class IoTAdapter:
             config["base_url"], timeout,
             ca_file=Path(config["ca_file"]) if config.get("ca_file") else None,
             auth_mode=config.get("auth_mode", "none"), code_format=config.get("code_format", "auto"),
+            **{name: config[name] for name in (
+                "auth_env", "tls_leaf_sha256", "connect_address", "source_ip", "interface_index"
+            ) if name in config},
         )
 
     def capabilities(self) -> dict[str, Any]:
-        return {"backend": "iot", "operations": READ_OPERATIONS + WRITE_OPERATIONS,
+        operations = READ_OPERATIONS + WRITE_OPERATIONS + ["doctor"]
+        if self.config.get("permissions", {}).get("model") == "AL1590":
+            operations.extend(sorted(AL1590_OPERATIONS))
+        return {"backend": "iot", "operations": operations,
                 "network_discovery": False, "service_discovery": True,
                 "restore_scope": "Writable ISDU parameter or nonconditional PDOut mutation backups; snapshots are evidence only",
                 "writes_require": ["permissions.write", "permissions.operations", "apply", "exact master and sensor identity",
@@ -46,6 +53,23 @@ class IoTAdapter:
 
     def identity(self) -> dict[str, Any]:
         return legacy.read_identity(self.client, self.port, self._discovery())
+
+    def master_identity_al1590(self) -> dict[str, Any]:
+        return AL1590(self.client, self.config).identity()
+
+    def _doctor(self) -> dict[str, Any]:
+        response = self.client.direct_get("/getidentity", public_identity=True)
+        security = response.get("data", {}).get("security", {})
+        state = security.get("passwordstatus")
+        status = {
+            "base_url": self.client.base_url, "transport": "https" if self.client.base_url.startswith("https:") else "http",
+            "connect_address": self.config.get("connect_address"), "interface_index": self.config.get("interface_index"),
+            "authentication": self.client.auth_mode, "security": security,
+            "requirement": "password_change_required" if state == "must_change" else state,
+        }
+        if state != "must_change" and self.client.auth_mode != "none":
+            status["tree_access"] = self.client.call("gettree").get("code") in (200, "200")
+        return status
 
     def _discovery(self) -> dict[str, Any]:
         return legacy.discover_services(self.client, self.port, self.config.get("port_path"))
@@ -145,15 +169,21 @@ class IoTAdapter:
             master = legacy.read_master_identity(self.client, self._discovery())["identity"]
             if master.get("product_id") != model:
                 raise ToolError("Master model is outside target permissions", EXIT_SAFETY)
-        return legacy.execute(args)
+        return legacy.execute(args, client=self.client)
 
     def execute(self, operation: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
         arguments = dict(arguments or {})
+        if operation in AL1590_OPERATIONS:
+            return AL1590(self.client, self.config).execute(operation, arguments)
+        if operation == "doctor":
+            return self._doctor()
         if operation in WRITE_OPERATIONS:
             return self._write(operation, arguments)
         if operation == "capabilities":
             return self.capabilities()
         if operation == "diagnostics":
+            if self.config.get("permissions", {}).get("model") == "AL1590":
+                return AL1590(self.client, self.config).diagnostic()
             discovery = self._discovery()
             return {"master": legacy.read_master_identity(self.client, discovery),
                     "port": self.port, "discovery": discovery,
@@ -194,4 +224,4 @@ class IoTAdapter:
                     "restore_verified": False}
         if operation not in {"identity", "master-identity", "api-identity", "discover", "tree", "get", "call", "isdu-read"}:
             raise ToolError(f"Unsupported IoT operation: {operation}")
-        return legacy.execute(self._legacy_args(operation, arguments))
+        return legacy.execute(self._legacy_args(operation, arguments), client=self.client)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Add guarded headless O2D542 AA IP configuration, PROFINET disable, temporary recovery address, firmware service and factory reset through a Python API and CLI.
+- Add AL1590 1.7.0.2 device evidence, per-target IoT Core credentials, verified HTTPS routing, diagnostics and scoped Application Tag export, write and restore through Python, CLI and MCP.
+- Add Node-RED Admin API v2 inventory, scoped export, fixed synthetic flow generation, revision-aware deploy, verification and rollback. The Admin workflow has offline and local-runtime evidence. The AL1590 lab unit reported Node-RED stopped.
+
 ## 1.3.0
 
 - Add `doctor` to check the O2D target, identity pin, discovered address and application state.

@@ -1,13 +1,134 @@
 {
   "schema_version": 1,
   "model": "AL1590",
-  "firmware_scope": "Document 11620510/00 cover 03/2025, FW 1.2.x.y. Separate GSDML V2.43 in package 1.8.0.1. Deployed FW unknown.",
+  "firmware_scope": "One authenticated lab unit runtime-verified as 1.7.0.2 on 2026-12-09. Reference manual 11620510/00 is explicitly FW 1.2.x.y; GSDML V2.43 in the 1.8.0.1 package is a separate static source, not runtime firmware evidence.",
   "capabilities": [
-    {"id":"api_identity","interface":"IoT Core /getidentity","status":"runtime_verified","firmware_scope":"unknown; application component versions are not firmware identity","evidence":[{"source":"local hardware/READ_ONLY_HARDWARE_REPORT.md (not distributed)","locator":"AL1590 paragraph"}],"test":"2026-12-08 read-only API identity capture","limits":"Security enabled, passwordstatus must_change; tree denied. No private identity is distributed."},
-    {"id":"tree_port_read","interface":"IoT Core tree/port discovery","status":"unknown","firmware_scope":"unknown","evidence":[{"source":"local AL1590 IoT read capture 2026-12-09 (not distributed)","locator":"HTTPS GET /getidentity and TLS issuer error"}],"test":"HTTPS rejected the certificate issuer before HTTP. Earlier tree read denied.","limits":"Trusted CA and legitimate configured access required before discovery and process-data reads."},
-    {"id":"opcua_mqtt_nodered","interface":"OPC UA / MQTT / Node-RED","status":"documented","firmware_scope":"SolutionBlock documentation; exact runtime support must be discovered","evidence":[{"source":"https://www.ifm.com/ee/en/shared/io-link/products/solutionblock","locator":"SolutionBlock product information; local AL159x_SOURCE_NOTES.md official source listing"}],"test":"not_run; documentation/source inventory only","limits":"No broker, OPC UA session, subscription or Node-RED deployment verified; no runtime clients implied."},
-    {"id":"profinet_mapping","interface":"PROFINET","status":"static_source","firmware_scope":"GSDML V2.43 2025-08-04 in package 1.8.0.1","evidence":[{"source":"AL159X-GSDML-V243 (SHA-256 479e3fcb8125c959ec8fbaba98af10f9b5c0f7885ad9f784b284f574349997f8)","locator":"DIM_AL1590, IOLM_MODULE_8P and IDS_IO-Link_2I_2O"}],"test":"Parsed exact XML. No IO Controller test.","limits":"Use project-specific addresses. 2I/2O yields controller Input 3 B including PQI and Output 2 B."},
-    {"id":"pc_to_controller_inputs","interface":"IoT to PROFINET controller Inputs","status":"unsupported_by_evidence","firmware_scope":"Manual FW 1.2.x.y and separately inventoried GSDML V2.43","evidence":[{"source":"AL1590-MAN-GB","locator":"PDF 67, 111, 117, 133 and 148"}],"test":"Offline source and reachable module inspection","limits":"Port PDI is read-only. A PC-owned user Input mailbox was not established by these sources."},
-    {"id":"controller_outputs_to_pc","interface":"PROFINET controller Outputs to IoT PDO observer","status":"documented","firmware_scope":"11620510/00 FW 1.2.x.y","evidence":[{"source":"AL1590-MAN-GB","locator":"PDF 67, 117–118 and 236"}],"test":"Documented raw PDO read. Actual readback of PLC-origin values under active AR remains untested.","limits":"Controller owns cyclic outputs. IoT PDO changes are restricted to operation without controller connection. Test freshness and actuator feedback separately."}
+    {
+      "id": "api_identity",
+      "interface": "HTTPS GET /getidentity",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 lab unit, 1.7.0.2, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized lab capture (local-only)", "locator": "verified HTTPS GET /getidentity; product and firmware version independently read at /deviceinfo/swrevision/getdata and /software/firmware/version/getdata"}
+      ],
+      "test": "TLS 1.3, strict hostname verification with target-leaf pinning after identity confirmation; HTTPS GET returned HTTP 200. Authenticated API reads returned HTTP 200 and IoT result 200.",
+      "limits": "One unit only. Initial identity reported passwordstatus=must_change; authorized password replacement was confirmed. Device-specific identity values are excluded from this profile."
+    },
+    {
+      "id": "tls_trust",
+      "interface": "HTTPS server certificate validation",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 lab unit, 1.7.0.2, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized TLS inspection and HTTPS capture (local-only)", "locator": "first handshake RemoteCertificateChainErrors/missing issuer; subsequent verified HTTPS GET /getidentity and / returned HTTP 200 over TLS 1.3"}
+      ],
+      "test": "The original IP-based validation recorded a missing issuer and hostname mismatch. After independent device identification, the client used a matching SAN DNS name and trusted the pinned leaf for this single lab endpoint. Hostname and validity checks remained enabled.",
+      "limits": "The leaf pin is lab-unit-specific and must not be copied to another device. No global trust-store change, insecure mode, verify=False or HTTP fallback was used."
+    },
+    {
+      "id": "iot_json_auth_and_password_change",
+      "interface": "IoT Core POST /api JSON auth and tree-discovered security/password/setdata",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 lab unit, 1.7.0.2, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized lab capture (local-only)", "locator": "initial GET /getidentity passwordstatus; authenticated /gettree; confirmed security subtree and password service; post-change authenticated /gettree and readbacks"}
+      ],
+      "test": "The JSON auth.user and auth.passwd fields were base64 encoded separately in POST /api; the tree-discovered password service accepted data.value with the replacement password encoded. Authenticated reads then returned HTTP 200 and IoT result 200.",
+      "limits": "Base64 is encoding, not encryption; use verified HTTPS. Do not copy sample credentials, password values or device identifiers into public material. This does not imply HTTP Basic or Bearer authentication."
+    },
+    {
+      "id": "authenticated_tree_and_port_discovery",
+      "interface": "IoT Core POST /api /gettree and tree-discovered getdata services",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 lab unit, 1.7.0.2, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized lab capture (local-only)", "locator": "authenticated /gettree response and readback of device firmware and Node-RED service values"}
+      ],
+      "test": "Authenticated /gettree returned IoT result 200; unique matching service addresses were used for readback.",
+      "limits": "Only recorded tree-selected values are confirmed. Do not use wildcard or guessed write addresses. The full raw tree contains device identifiers and is not distributed."
+    },
+    {
+      "id": "master_application_tag",
+      "interface": "IoT Core Application Tag getdata/setdata through named target CLI",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 AB lab unit, 1.7.0.2, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized AL1590 configuration trial (local-only)", "locator": "application tag baseline, set readback and restore readback; HTTP 200 and IoT result 200"}
+      ],
+      "test": "Exported the within-scope baseline, set a controlled tag, read it back, restored JSON null from saved state and confirmed it.",
+      "limits": "Scope is the application tag and original value. Full master backup, reboot persistence and other configuration writes remain open."
+    },
+    {
+      "id": "node_red_lifecycle",
+      "interface": "IoT Core /application/node-red status, version, start and stop services",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 lab unit, 1.7.0.2; runtime capture 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized lab capture (local-only)", "locator": "authenticated reads /application/node-red/status/getdata and /application/node-red/version/getdata; authenticated tree lists status start/stop services"},
+        {"source": "AL159x First Setup, FW 1.7.0.2", "locator": "IFM official package AL159x_First_Setup_updated.zip, SHA-256 b707538c8ef0b6b0e9578495c5462ca07de88287295b6c7968a49e9341506f91, slide 14"}
+      ],
+      "test": "Observed state stopped; reported Node-RED version 4.1.4-22. Start and stop were not called.",
+      "limits": "Start is blocked because stored flows were not inspectable and runtime isolation was not established. Do not start until flows can be inspected or the runtime is isolated. Editor auth/TLS/port, installed nodes, flow state, deployment semantics, persistence and rollback remain unknown on this unit. Manual 11620510/00 pp.133 applies to FW 1.2.x.y only."
+    },
+    {
+      "id": "device_clock",
+      "interface": "IoT Core timestamped readback",
+      "status": "runtime_verified",
+      "firmware_scope": "AL1590 lab unit, 1.7.0.2, 2026-12-09",
+      "evidence": [
+        {"source": "Authorized sanitized lab capture (local-only)", "locator": "timestamp fields on authenticated device information and application service readbacks"}
+      ],
+      "test": "Device-provided timestamps corresponded to 2023 while PC observation was in 2026.",
+      "limits": "Treat reported timestamps as stale/incorrect device time, not evidence that a sensor sample is fresh. Capture PC observation time separately; correct clock state is not established here."
+    },
+    {
+      "id": "opcua_mqtt",
+      "interface": "OPC UA server and MQTT client/monitor features",
+      "status": "documented",
+      "firmware_scope": "IFM SolutionBlock documentation; exact active runtime service not established",
+      "evidence": [
+        {"source": "AL159x First Setup, FW 1.7.0.2", "locator": "IFM official package AL159x_First_Setup_updated.zip, slides 16–20 and 32–35"},
+        {"source": "AL159x Node-RED Startup Package", "locator": "IFM official package Startup_Package_AL159x_V1.1.zip; internal sample-flow directory is labeled V1.0"}
+      ],
+      "test": "No broker, OPC UA session, subscription or Node-RED flow was run.",
+      "limits": "Native MQTT/OPC UA service support does not establish a corresponding Node-RED client node or current enablement. Sample flows contain fixed endpoints and write-capable requests; inspect before use."
+    },
+    {
+      "id": "profinet_mapping",
+      "interface": "PROFINET controller mapping",
+      "status": "static_source",
+      "firmware_scope": "GSDML V2.43, 2025-08-04, in package labeled 1.8.0.1; not deployed-FW evidence",
+      "evidence": [
+        {"source": "AL159X-GSDML-V243 (SHA-256 479e3fcb8125c959ec8fbaba98af10f9b5c0f7885ad9f784b284f574349997f8)", "locator": "DIM_AL1590, IOLM_MODULE_8P, IDS_IO-Link_2I_2O"},
+        {"source": "IFM manual 11620510/00, stated FW 1.2.x.y", "locator": "PDF pp.146–147, 225, 236–239"}
+      ],
+      "test": "Exact XML parsed; no PLC import, controller configuration or runtime cyclic-data test.",
+      "limits": "AL1590 DAP and AL1591 DAP are distinct. For 2I/2O, controller Input is 3 B (two PDI bytes plus PQI) and Output is 2 B (PDO). Absolute addresses/HW IDs come from the PLC project."
+    },
+    {
+      "id": "pc_to_controller_inputs",
+      "interface": "PC through AL1590 IoT to cyclic PROFINET controller Inputs",
+      "status": "unsupported_by_evidence",
+      "firmware_scope": "Manual FW 1.2.x.y and separately inventoried GSDML V2.43",
+      "evidence": [
+        {"source": "AL1590_PROFINET_DIRECTIONAL.md (local analysis, not distributed)", "locator": "section A and exact source locators"},
+        {"source": "IFM manual 11620510/00", "locator": "PDF pp.67, 117–118, 236–239"},
+        {"source": "AL159X-GSDML-V243", "locator": "reachable modules and submodules; no user mailbox identified in this revision"}
+      ],
+      "test": "Offline source review only; the AL1590 lab had no connected PLC.",
+      "limits": "IoT pdin is read-only. IoT pdout writes a different port-output object; it is not a cyclic PLC Input writer. The negative mailbox finding is scoped to reviewed material, not proof for all firmware/extensions."
+    },
+    {
+      "id": "controller_outputs_to_pc",
+      "interface": "PROFINET controller Outputs to AL1590 PDO and IoT readback",
+      "status": "documented",
+      "firmware_scope": "Manual 11620510/00 FW 1.2.x.y and GSDML V2.43; no live PLC runtime verification",
+      "evidence": [
+        {"source": "IFM manual 11620510/00", "locator": "PDF pp.67, 117–118, 236"},
+        {"source": "AL159X-GSDML-V243", "locator": "IDS_IO-Link_2I_2O Input/Output mapping"}
+      ],
+      "test": "Documented PLC Output to port PDO and IoT pdout/getdata read path. No active-AR PLC-origin readback trial.",
+      "limits": "PLC owns cyclic outputs while connected; IoT PDO writes are restricted without a fieldbus-controller connection. Readback does not establish freshness or actuator acceptance. Whole PC–PLC bridge remains not_proven."
+    }
   ]
 }

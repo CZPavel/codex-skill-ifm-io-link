@@ -14,7 +14,8 @@ from .service import ConnectorService, OPERATION_ARGUMENTS, PROPERTIES, error_re
 
 
 def parser() -> argparse.ArgumentParser:
-    result = argparse.ArgumentParser(description="IFM IO-Link and O2D connector")
+    result = argparse.ArgumentParser(description="IFM IO-Link and O2D connector",
+        epilog="Node-RED: node-red-plan --run-id demo --path plan.json; node-red-deploy --plan-file plan.json --receipt-file receipt.json. Apply requires target permission, identity pins and reviewed runtime/backup coverage.")
     result.add_argument("--version", action="version", version=__version__)
     result.add_argument("--config", help="Named target JSON configuration, or IFM_CONFIG")
     result.add_argument("--target", help="Target name in configuration")

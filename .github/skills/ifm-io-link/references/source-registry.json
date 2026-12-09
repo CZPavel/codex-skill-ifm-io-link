@@ -78,11 +78,14 @@
     {"id": "O2D542-DS-EN", "url": "https://media.ifm.com/dam/0347fc1a-4eec-406f-b663-8213d8ab6b06/Original/O2D542-01_EN-GB.pdf", "authority": "primary", "accessed_at": "2026-12-09", "revision": "O2D542-01, EN-GB, 12.06.2024"},
     {"id": "O2X5XX-PROG-MAN-MIRROR", "url": "https://cdn.automationdirect.com/static/manuals/ifm/o2x5xxprogrammingmanual.pdf", "authority": "manufacturer document on distributor mirror", "accessed_at": "2026-12-09", "revision": "11591357/00, en-GB, 02/2024", "sha256": "9626d9896225249595b537182c4b46fa9e0e77b05cd2a439dc1dee58f435bea2"},
     {"id": "IFM-GH-o2x5xx-python", "url": "https://github.com/ifm/o2x5xx-python/tree/52530462298bd56ea98a4523b189cb5ff03681c7", "authority": "primary", "accessed_at": "2026-12-09", "revision": "52530462298bd56ea98a4523b189cb5ff03681c7", "sha256": "f61fb3b2f489c03da22f3f641175ac1f5e2ce3ac4aa91f4bb19269ddd181681e"},
-    {"id": "IFM-O2D5XX-STARTUP", "url": "https://www.ifm.com/de/en/download/efe250_Startup_Package_O2D5xx", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["O2D5xx downloads", "firmware", "GSDML"]}
+    {"id": "IFM-O2D5XX-STARTUP", "url": "https://www.ifm.com/de/en/download/efe250_Startup_Package_O2D5xx", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["O2D5xx downloads", "firmware", "GSDML"]},
+    {"id": "IFM-AL159X-FIRST-17", "url": "https://www.ifm.com/de/en/download/eco310_StartupPackage_AL159x", "authority": "primary", "accessed_at": "2026-12-09", "revision": "First Setup Guide, new Webserver for FW 1.7.0.2", "sha256": "b707538c8ef0b6b0e9578495c5462ca07de88287295b6c7968a49e9341506f91"},
+    {"id": "CERTVDE-AL1590-2026-158", "url": "https://certvde.com/de/advisories/VDE-2026-158/", "authority": "primary", "accessed_at": "2026-12-09", "revision": "1.0.0, 2026-12-01", "covers": ["AL1590 firmware scope and 1.8.0.1 remediation"]},
+    {"id": "NODE-RED-ADMIN-FLOWS-V2", "url": "https://nodered.org/docs/api/admin/methods/post/flows/", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["Flow revisions", "deployment scope", "conflict response"]}
   ],
   "known_gaps": [
     "The BLOB 1.2.1 transfer profile is available, but the OPD101 352-point dataset content is not defined by the available primary source.",
-    "AL1590 deployed firmware and PLC-origin PDO readback remain unverified. Local hardware captures remain outside the publishable skill.",
+    "AL1590 1.7.0.2 was identified on one lab unit. Embedded Node-RED execution and PLC-origin PDO readback remain unverified. Local hardware captures remain outside the publishable skill.",
     "Security and authentication behavior must be rechecked against the deployed master firmware."
   ]
 }

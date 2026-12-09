@@ -97,14 +97,17 @@ def tool_definition(name: str, operation: str) -> dict[str, Any]:
     description = f"Execute IFM {operation} using the shared connector."
     if operation in MUTATIONS:
         description += " Defaults to a plan. apply=true requires the configured identity and operation permission plus adapter safety checks."
-    if any(field in schema["properties"] for field in ("path", "profile", "backup_file", "backup_dir")):
+    if any(field in schema["properties"] for field in ("path", "profile", "backup_file", "backup_dir", "plan_file", "receipt_file")):
         description += " File paths are restricted to configured mcp.read_roots/write_roots and target backup_dir."
+    if operation.startswith("node-red-"):
+        description += " Node-RED artifacts stay inside the private target backup_dir; only the fixed synthetic lab template is deployable."
+    file_write = operation in {"backup", "node-red-export", "node-red-plan", "master-config-export"}
     return {
         "name": name, "description": description, "inputSchema": schema,
         "annotations": {
-            "readOnlyHint": operation not in MUTATIONS and operation != "backup",
+            "readOnlyHint": operation not in MUTATIONS and not file_write,
             "destructiveHint": operation in MUTATIONS,
-            "idempotentHint": operation not in MUTATIONS and operation != "backup",
+            "idempotentHint": operation not in MUTATIONS and not file_write,
             "openWorldHint": operation not in {"decode", "iodd", "targets"},
         },
     }
