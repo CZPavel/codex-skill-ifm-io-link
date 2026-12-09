@@ -1,7 +1,10 @@
 # AL1590 automation through IoT Core and Node-RED
 
 The lab device was AL1590 AB, firmware `1.7.0.2`, tested on 2026-12-09.
-See [hardware evidence and fieldbus boundaries](master-al1590-profinet.md).
+The device was then updated to `1.8.0.1` and tested again.
+See [firmware update](al1590-firmware.md),
+[monitoring](master-al1590-monitoring.md) and
+[hardware evidence and fieldbus boundaries](master-al1590-profinet.md).
 
 ## Named AL1590 target and login
 
@@ -102,11 +105,11 @@ scope and send named tool targets only.
 
 ## Embedded Node-RED workflow
 
-The direct-XI1 test used AL1590 AB firmware `1.7.0.2`, application version
-`4.1.4-22` and Admin API version report `4.1.4`. Start and stop are normal
-IoT Core service calls. Admin and application HTTP routes use HTTPS on
-TCP 1880 on this unit. The same hostname and verified leaf worked on
-ports 443 and 1880.
+The direct-XI1 tests used AL1590 AB firmware `1.7.0.2` / Node-RED
+`4.1.4-22` and firmware `1.8.0.1` / Node-RED `5.0.9`. On both versions
+the same hostname and pinned leaf worked on ports 443 and 1880.
+Start and stop are IoT Core service calls. Admin and application HTTP
+routes use HTTPS on TCP 1880.
 
 1. Use `master-config-read` to capture identity, firmware, status and
    version. Before starting a stopped runtime, review stored-flow startup
@@ -145,7 +148,7 @@ Match the hostname in the IoT Core target URL so the connector can reuse
 its explicit route and pinned HTTPS transport. Set the runtime and backup
 assertions after observing the state and checking backup coverage. This
 unit used the Admin API at the root path. The earlier FW 1.2.x.y manual's
-plain HTTP example does not apply to the observed 1.7.0.2 endpoint.
+plain HTTP example has a different firmware scope.
 
 ```powershell
 ifmctl --target al1590-lab node-red-inspect
@@ -165,7 +168,8 @@ The same operations are exposed as MCP tools, for example
 bounded application GET at `/ifm-lab/bench/synthetic` with deterministic
 output `value: 42` and `quality: "synthetic"`. Confirm the application
 base path from `GET /settings` (`httpNodeRoot` was `/` here). The physical
-AL1590 returned HTTP 200 with the expected synthetic result. After rollback,
+AL1590 returned HTTP 200 with the expected synthetic result on both firmware
+versions. After rollback,
 `GET /flows` matched both the original empty flow list and its revision,
 and the application endpoint returned HTTP 404.
 
@@ -175,6 +179,11 @@ The test returned 200 and a subsequent authenticated Admin read with the
 revoked token returned 401. If the original state was `stopped`, call the
 discovered IoT Core `stop` service once, then verify `stopped` and check
 that TCP 1880 no longer accepts a connection.
+
+On `1.8.0.1` the authorized session also read `/flows/state` and
+`/diagnostics` over HTTPS. Both returned HTTP 200. The latter exposed
+Node.js memory and device OS/runtime metrics. The
+[monitoring reference](master-al1590-monitoring.md) lists the read-back scope.
 
 The Admin client uses v2 `rev`, the complete merged configuration and
 `Node-RED-Deployment-Type: nodes`. On conflict it refreshes without retry.

@@ -82,11 +82,13 @@
     {"id": "IFM-AL159X-FIRST-17", "url": "https://www.ifm.com/de/en/download/eco310_StartupPackage_AL159x", "authority": "primary", "accessed_at": "2026-12-09", "revision": "First Setup Guide, new Webserver for FW 1.7.0.2", "sha256": "b707538c8ef0b6b0e9578495c5462ca07de88287295b6c7968a49e9341506f91"},
     {"id": "CERTVDE-AL1590-2026-158", "url": "https://certvde.com/de/advisories/VDE-2026-158/", "authority": "primary", "accessed_at": "2026-12-09", "revision": "1.0.0, 2026-12-01", "covers": ["AL1590 firmware scope and 1.8.0.1 remediation"]},
     {"id": "NODE-RED-ADMIN-FLOWS-V2", "url": "https://nodered.org/docs/api/admin/methods/post/flows/", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["Flow revisions", "deployment scope", "conflict response"]},
-    {"id": "NODE-RED-ADMIN-AUTH", "url": "https://nodered.org/docs/api/admin/oauth", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["Authentication scheme", "credential exchange", "Bearer token", "revocation"]}
+    {"id": "NODE-RED-ADMIN-AUTH", "url": "https://nodered.org/docs/api/admin/oauth", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["Authentication scheme", "credential exchange", "Bearer token", "revocation"]},
+    {"id": "NODE-RED-ADMIN-DIAGNOSTICS", "url": "https://nodered.org/docs/api/admin/methods/get/diagnostics/", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["Runtime diagnostics and feature requirements"]},
+    {"id": "AL1590-DS-EN-20251218", "url": "https://media.ifm.com/dam/f2ee828d-df9d-4350-bf67-36b95691bcd1/Original/AL1590-00_EN-GB.pdf", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["IO-Link port classes", "Fieldbus and IIoT capabilities"]}
   ],
   "known_gaps": [
     "The BLOB 1.2.1 transfer profile is available, but the OPD101 352-point dataset content is not defined by the available primary source.",
-    "One AL1590 1.7.0.2 lab unit ran a synthetic Node-RED flow and restored its empty baseline. Nonempty flow recovery, persistence across power-cycle and PLC-origin PDO readback remain unverified. Local hardware captures remain outside the publishable skill.",
+    "One AL1590 lab unit ran a synthetic Node-RED flow and restored its empty baseline on 1.7.0.2 and 1.8.0.1. Nonempty flow recovery, persistence across power-cycle and PLC-origin PDO readback remain unverified. Local hardware captures remain outside the publishable skill.",
     "Security and authentication behavior must be rechecked against the deployed master firmware."
   ]
 }

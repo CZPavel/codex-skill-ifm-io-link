@@ -1,8 +1,9 @@
-"""Observed AL1590 1.7.0.2 IoT Core services and bounded configuration."""
+"""Observed AL1590 IoT Core services and bounded configuration."""
 from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,20 @@ OBSERVED = {
     "device_time_ms": "devicesettings/systemtime/datetime", "timezone": "devicesettings/systemtime/timezone",
     "ntp_status": "application/ntp/status", "avahi_status": "application/avahi/status",
 }
+HEALTH_RESOURCES = (
+    "devicestatus/operatingstate", "devicestatus/operatinghours",
+    *(f"devicestatus/temperature/{sensor}{suffix}"
+      for sensor in ("cpu", "emmc", "power5V", "board") for suffix in ("", "/unit")),
+    "processdatamaster/voltage", "processdatamaster/voltage/unit",
+    "processdatamaster/current", "processdatamaster/current/unit",
+    "processdatamaster/supervisionstatus", "processdatamaster/supervisionstatus_ua",
+    "fieldbussetup/fieldbustype", "fieldbussetup/connectionstatus",
+    "connections/mqttclient/status", "connections/mqttcommandchannel/status", "connections/opcua_server/status",
+)
+PORT_HEALTH_RESOURCES = tuple(
+    f"iolinkmaster/port[{port}]/{name}" for port in range(1, 9)
+    for name in ("mode", "comspeed", "mastercycletime_actual", "portevent", "iolinkdevice/status", "iolinkdevice/pdin")
+)
 OPERATIONS = {
     "master-config-read", "master-config-export", "master-config-set", "master-config-restore",
 }
@@ -69,7 +84,37 @@ class AL1590:
 
     def diagnostic(self) -> dict[str, Any]:
         return {"identity": self.identity(), "configuration": self.configuration(),
-                "services": sorted(address.removeprefix(self.name + "/") for address in self.services)}
+                "services": sorted(address.removeprefix(self.name + "/") for address in self.services),
+                "health_snapshot": self.health_snapshot()}
+
+    def health_snapshot(self) -> dict[str, Any]:
+        requested = HEALTH_RESOURCES + PORT_HEALTH_RESOURCES
+        prefix = self.name + "/"
+        ready = [path for path in requested if f"{prefix}{path}/getdata" in self.services]
+        samples, failures = {}, []
+        for offset in range(0, len(ready), 20):
+            batch = ready[offset:offset + 20]
+            try:
+                reply = self.client.call("/getdatamulti", {"datatosend": [prefix + path for path in batch]})
+                values = reply.get("data")
+                if not isinstance(values, dict):
+                    raise ToolError("AL1590 health batch returned no address map", EXIT_DEVICE)
+            except ToolError as exc:
+                failures.append({"paths": batch, "error": exc.message})
+                continue
+            observed = datetime.now(timezone.utc).isoformat()
+            for path in batch:
+                entry = values.get(prefix + path)
+                if not isinstance(entry, dict):
+                    failures.append({"paths": [path], "error": "Address absent from AL1590 health response"})
+                    continue
+                code = entry.get("code")
+                samples[path] = {
+                    "value": entry.get("data") if code in (200, "200") else None,
+                    "iot_code": code, "device_timestamp": entry.get("timestamp"),
+                    "host_received_at": observed,
+                }
+        return {"samples": samples, "not_advertised": sorted(set(requested) - set(ready)), "read_errors": failures}
 
     def _require_write(self, operation: str, identity: dict[str, Any], args: dict[str, Any]) -> None:
         permissions = self.config.get("permissions", {})

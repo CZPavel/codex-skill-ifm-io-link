@@ -138,6 +138,34 @@ class FixtureMaster:
         return {"code": 200, "data": {"value": self.fields.get(path, self.tag)}}
 
 
+def test_health_uses_discovered_reads_and_preserves_per_item_device_status(monkeypatch):
+    mock = FixtureMaster()
+    voltage = "processdatamaster/voltage"
+    pdin = "iolinkmaster/port[1]/iolinkdevice/pdin"
+    absent = "processdatamaster/current"
+    mock.endpoints.update((voltage, pdin))
+    read = mock.call
+
+    def call(address, data=None):
+        if address == "/getdatamulti":
+            assert data["datatosend"] == [f"{mock.name}/{path}" for path in (voltage, pdin)]
+            return {"data": {
+                f"{mock.name}/{voltage}": {"code": 200, "data": 24250, "timestamp": 1700000000000},
+                f"{mock.name}/{pdin}": {"code": 503, "data": "Unavailable"},
+            }}
+        return read(address, data)
+
+    monkeypatch.setattr(mock, "call", call)
+    sample = AL1590(mock, {}).health_snapshot()
+    assert sample["samples"][voltage]["value"] == 24250
+    assert sample["samples"][voltage]["device_timestamp"] == 1700000000000
+    assert sample["samples"][voltage]["host_received_at"].endswith("+00:00")
+    assert sample["samples"][pdin]["iot_code"] == 503
+    assert sample["samples"][pdin]["value"] is None
+    assert absent in sample["not_advertised"]
+    assert sample["read_errors"] == [] and mock.writes == []
+
+
 def test_master_tag_timeout_readback_preserves_restore_and_does_not_retry(tmp_path):
     mock = FixtureMaster()
     config = {"permissions": {"write": True, "operations": ["master-config-set", "master-config-restore"],

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- Document verified online AL1590 upgrade from 1.7.0.2 to 1.8.0.1 and separate Recovery fallback.
+- Confirm Node-RED 5.0.9 on AL1590 1.8.0.1 through HTTPS, synthetic flow execution, original revision restoration and stop. Record runtime state and diagnostic API evidence.
+- Add a read-only AL1590 health snapshot to shared diagnostics with device timestamps, host receive times and per-signal IoT result codes.
+
 ## 1.4.1
 
 - Accept the flat node-set inventory returned by Node-RED 4.1.4 when validating available flow types.
