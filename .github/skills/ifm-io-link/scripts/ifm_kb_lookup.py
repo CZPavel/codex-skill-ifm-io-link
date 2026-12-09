@@ -96,11 +96,49 @@ def lookup(machine: Path, evidence: Path, queries: list[str], *, python: str = s
             'matches': list(matches.values())[:limit], 'rejected_without_locator': rejected}
 
 
+def lookup_selection(selection: Path, queries: list[str], *, python: str = sys.executable,
+                     model: str | None = None, firmware: str | None = None,
+                     source_id: str | None = None, source_sha256: str | None = None,
+                     document_id: str | None = None, limit: int = 10, mode: str = 'terms') -> dict:
+    manifest = json.loads(selection.read_text(encoding='utf-8-sig'))
+    if manifest.get('schema_version') != 1 or not isinstance(manifest.get('documents'), list):
+        raise ValueError('Expected an IFM priority selection manifest')
+    sources = []
+    matches = {}
+    rejected = 0
+    for row in manifest['documents']:
+        index = row.get('index')
+        if row.get('decision') != 'active' or not index:
+            continue
+        if ((model and model not in row['models']) or (source_id and source_id != row['source_id'])
+                or (source_sha256 and source_sha256 != row['sha256'])
+                or (document_id and document_id != index['document_id'])):
+            continue
+        machine = Path(index['machine']).resolve()
+        evidence = Path(index['evidence']).resolve()
+        if index.get('state') != 'evidence_verified' or Path(index['path']).resolve() != machine / 'search.sqlite3':
+            raise ValueError('The selected source needs an evidence-verified DATA Grab index')
+        sources.append(row['source_id'])
+        result = lookup(machine, evidence, queries, python=python, firmware=firmware,
+                        source_sha256=row['sha256'], document_id=index['document_id'],
+                        limit=limit, mode=mode, use_verified_index=True)
+        rejected += result['rejected_without_locator']
+        for hit in result['matches']:
+            if hit.get('source_sha256') != row['sha256'] or hit.get('document_id') != index['document_id']:
+                raise ValueError('Search returned a document outside the active selection')
+            matches[hit['record_key']] = {**hit, 'source_id': row['source_id'], 'evidence_root': str(evidence)}
+    return {'status': 'PASS', 'verification': 'evidence_verified', 'expert_verified': False,
+            'validation_scope': 'active_selection_and_matched_files', 'selected_sources': sources,
+            'queries': queries, 'matches': list(matches.values())[:limit], 'rejected_without_locator': rejected}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('machine', type=Path)
     parser.add_argument('queries', nargs='+', help='Several short queries; phrase mode preserves literal punctuation')
-    parser.add_argument('--evidence', type=Path, required=True)
+    parser.add_argument('--evidence', type=Path)
+    parser.add_argument('--selection', action='store_true', help='Interpret the first path as a local IFM selection manifest')
+    parser.add_argument('--source-id', help='Exact source ID in a --selection manifest')
     parser.add_argument('--python', default=sys.executable, help='Python with current DATA Grab installed')
     parser.add_argument('--model')
     parser.add_argument('--firmware', help='Exact document version metadata, not inferred target firmware')
@@ -113,11 +151,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 1 <= args.limit <= 100:
         parser.error('--limit must be 1..100')
+    if args.selection == bool(args.evidence) or (args.source_id and not args.selection):
+        parser.error('Choose either a machine directory with --evidence or a manifest with --selection')
     try:
-        result = lookup(args.machine, args.evidence, args.queries, python=args.python,
-                        model=args.model, firmware=args.firmware, source_sha256=args.source_sha256,
-                        document_id=args.document_id, limit=args.limit, mode=args.mode,
-                        use_verified_index=args.use_verified_index)
+        filters = dict(python=args.python, model=args.model, firmware=args.firmware, source_sha256=args.source_sha256,
+                       document_id=args.document_id, limit=args.limit, mode=args.mode)
+        if args.selection:
+            result = lookup_selection(args.machine, args.queries, source_id=args.source_id, **filters)
+        else:
+            result = lookup(args.machine, args.evidence, args.queries, use_verified_index=args.use_verified_index, **filters)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         print(json.dumps({'status': 'BLOCKED', 'error': str(exc)}, ensure_ascii=False))
         return 1

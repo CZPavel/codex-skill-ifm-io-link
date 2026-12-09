@@ -8,12 +8,14 @@ They are advisory metadata, not client path allowlists or sensor process maps.
 Statuses are `documented`, `static_source`, `simulated`, `runtime_verified`,
 `unsupported_by_evidence`, `unknown`. Unsupported by evidence means a claim has
 not been established; it is not proof that the hardware cannot implement it.
-The runtime entries summarize the 2026-12-08 local read-only report. Private
+The runtime entries summarize the 2026-12-08 and 2026-12-09 local read-only observations. Private
 captures and exact target identities remain outside the publishable skill.
 
 AL1304 has bounded identity/tree/ISDU observations; no valid measurement or
 cyclic mailbox was established. AL1590 `/getidentity` was reachable, but secured
-tree access was denied. Its firmware remains unknown. OPC UA, MQTT and Node-RED
+tree access was denied. The 2026-12-09 HTTPS read could not verify the issuer.
+Its firmware remains unknown. Use [the directional AL1590 reference](master-al1590-profinet.md)
+for the controller Input and Output paths. OPC UA, MQTT and Node-RED
 are documentation scope only. Never transfer an AL1304 endpoint, security feature,
 pinout, process map or firmware claim to AL1590 or AL1306.
 

@@ -38,3 +38,9 @@ Smart Sensor Profile/BLOB 1.2.1 defines generic transfer behavior, but the avail
 A 20-byte frame can be classified as OPD101 PDIn. A 32-byte capture is reported only as `possible_opd100_style_frame`; type/number from its last byte is `derived`, not an OPD101 protocol claim.
 
 The open `ifm/python-opd100-example` 32-byte/24-frame algorithm is verified only for device IDs 1260 and 1276. The decoder refuses OPD101 device ID 1261. A Siemens PLC view may reorder bytes/words; verify against the raw 20-byte stream before applying any swap.
+
+## Configuration figures checked offline
+
+Operating instructions `11455580/00`, PDF 25, figure `FIG-OPERATING-INSTRUCTIONS-OPD101-21EAE3C0440F-P0025-F01`, shows separate menu rows for `Trigger source` (`HW` or `PDOUT`) and `Profile source select` (`local` or `PDOut`). `Trigger Mode` (`CONT` or `TRIG`) is a third row. Keep those selectors separate when diagnosing active profile and image triggering.
+
+Software manual `11428150/00`, Vision Assistant 2.3.28, PDF 15, figure `FIG-SOFTWARE-MANUAL-OPD101-2FFC098979F0-P0015-F01`, identifies navigation (callout 1), main profile area (2) and status bar (3). The window title in this example contains E3D300 and sample versions. Use the illustration as software navigation evidence. Use the OPD101 manual and exact IODD for its hardware and firmware contracts.

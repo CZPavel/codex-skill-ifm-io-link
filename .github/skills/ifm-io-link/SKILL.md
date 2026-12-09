@@ -1,6 +1,6 @@
 ---
 name: ifm-io-link
-description: Safe, evidence-driven integration for IFM and generic IO-Link masters, sensors, actuators, IODD files, IFM IoT Core REST/JSON, moneo REST/MQTT, ISDU, PDIn/PDOut, events, diagnostics, and industrial protocol selection. Use for Czech or English requests involving IFM, IO-Link, IODD XML/ZIP, AL13xx/AL15xx/AL19xx masters, AL1304, AL1590, O1D110, OPD101, DV2131, moneo, MQTT, OPC UA, PROFINET, EtherNet/IP, EtherCAT, Modbus TCP, process-data decoding, parameter reads, or guarded device writes. Do not use for unrelated networking or unapproved production/device mutations.
+description: Safe, evidence-driven integration for IFM and generic IO-Link masters, sensors, actuators, IODD files, IFM IoT Core REST/JSON, moneo REST/MQTT, ISDU, PDIn/PDOut, events, diagnostics, industrial protocol selection, and IFM O2D542/O2D5xx vision. Use for Czech or English requests involving IFM, IO-Link, IODD XML/ZIP, AL13xx/AL15xx/AL19xx masters, AL1304, AL1306, AL1590, AL1900, AL1901, O1D110, OPD101, DV2131, DP1617, moneo, MQTT, OPC UA, PROFINET, EtherNet/IP, EtherCAT, Modbus TCP, process-data decoding, parameter reads, guarded device writes, ifm Vision Assistant, XML-RPC backup, PCIC triggers and results, or the shared IFM CLI/MCP/simulator. Do not use for unrelated networking or unapproved production/device mutations.
 ---
 
 # IFM and IO-Link workflow
@@ -19,6 +19,12 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 6. Diagnose transport, device and interpretation failures separately.
 7. Default to offline/read-only. Use the guarded client for any approved mutation.
 
+## Route by device and operation
+
+- O2D542 and O2D5xx: use `references/o2d542-connector.md` for discovery, temporary IP, XML-RPC, backup, PCIC trigger/result/image, and GUI routes. Identify the camera by model and MAC or serial. Keep one operator and release GUI edit before scripting.
+- Master, sensor and IODD requests: follow the IO-Link sequence above. Select a named target with read-only permissions by default. The shared CLI, MCP server and loopback simulator are documented in `references/shared-connector.md`.
+- Local document evidence: use the user-configured verified index and selection manifest. Device behavior must be tied to the exact model and firmware.
+
 ## Load only the relevant rule
 
 - IODD/model/scaling: `references/iodd-process-data.md`
@@ -33,13 +39,16 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 - Protocol selection: `references/protocol-selection.md`
 - Device/master specifics: `references/device-*.md`
 - Schema/profile collection: `references/device-profile.schema.json`, `references/device-profiles.json`
-- AL1304/AL1590 master capabilities and exact verification scope: `references/master-capabilities.md`, `references/master-al1304.json`, `references/master-al1590.json`
+- AL1304/AL1306 DataLine and AL1900/AL1901 CabinetLine: `references/device-al1304-al1306.md`, `references/device-al1900-al1901.md`
+- AL1590 master capability, directional PROFINET mapping and evidence limits: `references/master-capabilities.md`, `references/master-al1590-profinet.md`
+- DP1617 four IODD identities, payload lengths and power constraints: `references/device-dp1617.md`
 - Local full evidence/machine retrieval: `references/knowledge-lookup.md`, `scripts/ifm_kb_lookup.py`
 - Provenance: `references/source-registry.json`
 
 ## Deterministic tools
 
 ```powershell
+python (Join-Path $SkillRoot "scripts\ifmctl.py") --help
 python (Join-Path $SkillRoot "scripts\inspect_iodd.py") IODD.zip --product-id OPD101 --output profile.json
 python (Join-Path $SkillRoot "scripts\decode_process_data.py") (Join-Path $SkillRoot "references\device-profiles.json") DV2131 0101 --mode-value V_OperatingMode=0
 python (Join-Path $SkillRoot "scripts\opd_profile_frames.py") classify --device-id 1261 005A0000005F000001F4FB00FF06FB00007DFB02

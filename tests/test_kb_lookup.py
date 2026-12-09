@@ -81,3 +81,26 @@ def test_prepared_lookup_checks_dataset_and_matching_file(tmp_path, monkeypatch)
     dataset.write_text('{}')
     with pytest.raises(ValueError, match='manifest does not match'):
         kb.lookup(tmp_path, tmp_path, ['AL1304'], use_verified_index=True)
+
+
+def test_selection_reuses_exact_active_identity_and_excludes_archive(tmp_path, monkeypatch):
+    manifest = tmp_path / 'selection.json'
+    index = {'path': str(tmp_path / 'search.sqlite3'), 'machine': str(tmp_path),
+             'evidence': str(tmp_path), 'document_id': 'active-doc', 'state': 'evidence_verified'}
+    manifest.write_text(json.dumps({'schema_version': 1, 'documents': [
+        {'decision': 'archive', 'index': index, 'source_id': 'DE', 'sha256': 'other', 'models': ['AL1900']},
+        {'decision': 'active', 'index': index, 'source_id': 'EN', 'sha256': 'expected', 'models': ['AL1900']},
+    ]}))
+    calls = []
+
+    def search(*args, **kwargs):
+        calls.append(kwargs)
+        return {'rejected_without_locator': 0, 'matches': [
+            {'record_key': 'r', 'source_sha256': kwargs['source_sha256'], 'document_id': kwargs['document_id']}]}
+
+    monkeypatch.setattr(kb, 'lookup', search)
+    result = kb.lookup_selection(manifest, ['AL1900'], model='AL1900')
+    assert result['selected_sources'] == ['EN']
+    assert result['matches'][0]['source_id'] == 'EN'
+    assert len(calls) == 1 and calls[0]['source_sha256'] == 'expected' and calls[0]['use_verified_index']
+    assert kb.lookup_selection(manifest, ['AL1900'], source_id='DE')['matches'] == []

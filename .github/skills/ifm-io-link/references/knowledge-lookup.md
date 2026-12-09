@@ -28,3 +28,19 @@ record number and source locator or source unit. Inspect the returned source SHA
 locator, evidence class and pending/review status before making a claim.
 Structural integrity does not certify technical truth. Rebuild stale indexes using
 DATA Grab `index MACHINE --output INDEX --evidence EVIDENCE --rebuild`.
+
+## Active IFM priority selection
+
+Pass the local `priority-selection-20261209.json` as the first argument with
+`--selection`. The manifest resolves the exact source SHA-256 and document ID to
+an existing evidence-verified index. Search includes active selections, and a
+model filter uses documented coverage from the manifest. Use `--source-id` to
+target one edition or interface description when a model has several sources.
+
+```powershell
+python scripts/ifm_kb_lookup.py C:\kb\priority-selection-20261209.json 'BigEndian' --selection --source-id DP1617-IODD-PDF-000780 --mode terms
+```
+
+The selection uses the same DATA Grab lookup and evidence hash checks. Archived
+languages retain their original indexes for direct source lookup. The manifest
+and actual evidence paths stay on the workstation.

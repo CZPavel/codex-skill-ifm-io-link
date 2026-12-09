@@ -28,6 +28,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+/build/
+*.egg-info/
 
 # Editor and OS files.
 .DS_Store

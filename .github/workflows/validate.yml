@@ -33,7 +33,11 @@ jobs:
       - name: Smoke-test CLIs from a different working directory
         shell: bash
         run: |
+          python -m pip install .
           cd "$RUNNER_TEMP"
+          test "$(ifmctl --version)" = "$(cat "$GITHUB_WORKSPACE/VERSION")"
+          test "$(python "$GITHUB_WORKSPACE/.github/skills/ifm-io-link/scripts/ifmctl.py" --version)" = "$(cat "$GITHUB_WORKSPACE/VERSION")"
+          ifmctl --json decode --selector O1D110 --hex 00FA019003200001
           python "$GITHUB_WORKSPACE/.github/skills/ifm-io-link/scripts/decode_process_data.py" \
             "$GITHUB_WORKSPACE/.github/skills/ifm-io-link/references/device-profiles.json" \
             OPD101 005A0000005F000001F4FB00FF06FB00007DFB02

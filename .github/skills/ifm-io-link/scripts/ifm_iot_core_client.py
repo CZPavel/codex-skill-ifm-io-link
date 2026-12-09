@@ -858,33 +858,30 @@ def validate_port(port: int) -> None:
 
 def dry_run(
     args: argparse.Namespace, request: dict[str, Any], profile: dict[str, Any]
-) -> int:
-    emit(
-        envelope(
-            ok=True,
-            operation=args.command,
-            target={"base_url": args.base_url, "port": args.port},
-            identity=profile.get("identity"),
-            data={
-                "dry_run": True,
-                "request": request,
-                "required_to_apply": [
-                    "--apply",
-                    "--expected-vendor-id",
-                    "--expected-device-id",
-                    "--expected-product",
-                    "--expected-master-serial",
-                    "--confirm-product",
-                    "--backup-file",
-                    "--confirm-maintenance-window",
-                    "--confirm-no-fieldbus-owner",
-                ],
-            },
-            diagnostics=["Static validation passed. No network write was sent."],
-            sources=profile.get("sources") or SOURCE_URLS,
-        )
+) -> dict[str, Any]:
+    return envelope(
+        ok=True,
+        operation=args.command,
+        target={"base_url": args.base_url, "port": args.port},
+        identity=profile.get("identity"),
+        data={
+            "dry_run": True,
+            "request": request,
+            "required_to_apply": [
+                "--apply",
+                "--expected-vendor-id",
+                "--expected-device-id",
+                "--expected-product",
+                "--expected-master-serial",
+                "--confirm-product",
+                "--backup-file",
+                "--confirm-maintenance-window",
+                "--confirm-no-fieldbus-owner",
+            ],
+        },
+        diagnostics=["Static validation passed. No network write was sent."],
+        sources=profile.get("sources") or SOURCE_URLS,
     )
-    return 0
 
 
 def _system_command(profile: dict[str, Any], value: int) -> dict[str, Any]:
@@ -912,215 +909,212 @@ def _read_related_parameters(
     return result
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = parser().parse_args(argv)
+def execute(args: argparse.Namespace) -> dict[str, Any]:
+    """Execute a parsed request without writing to protocol stdout."""
     operation = args.command
     target = {"base_url": args.base_url, "port": args.port}
-    try:
-        validate_port(args.port)
-        client = IoTCoreClient(
-            args.base_url,
-            args.timeout,
-            ca_file=args.ca_file,
-            auth_mode=args.auth_mode,
-            code_format=args.code_format,
+    validate_port(args.port)
+    client = IoTCoreClient(
+        args.base_url,
+        args.timeout,
+        ca_file=args.ca_file,
+        auth_mode=args.auth_mode,
+        code_format=args.code_format,
+    )
+    identity: Any = None
+
+    if operation == "identity":
+        identity = read_identity(client, args.port, discover_services(client, args.port, args.port_path))
+        data: Any = identity
+    elif operation == "master-identity":
+        data = read_master_identity(client, discover_services(client, args.port, args.port_path))
+        identity = data["identity"]
+    elif operation == "api-identity":
+        data = client.call("/getidentity")
+    elif operation == "tree":
+        data = client.call("gettree")
+    elif operation == "discover":
+        data = discover_services(client, args.port, args.port_path)
+    elif operation == "querytree":
+        data = client.call("/querytree", parse_json_argument(args.data))
+    elif operation == "pdin":
+        data = client.call(require_service(discover_services(client, args.port, args.port_path), "pdin_read"))
+    elif operation == "get":
+        data = client.direct_get(args.address)
+    elif operation == "call":
+        data = client.call(args.address, parse_json_argument(args.data))
+    elif operation == "isdu-read":
+        data = client.call(
+            require_service(discover_services(client, args.port, args.port_path), "isdu_read"),
+            {"index": args.index, "subindex": args.subindex},
         )
-        identity: Any = None
-
-        if operation == "identity":
-            identity = read_identity(client, args.port, discover_services(client, args.port, args.port_path))
-            data: Any = identity
-        elif operation == "master-identity":
-            data = read_master_identity(client, discover_services(client, args.port, args.port_path))
-            identity = data["identity"]
-        elif operation == "api-identity":
-            data = client.call("/getidentity")
-        elif operation == "tree":
-            data = client.call("gettree")
-        elif operation == "discover":
-            data = discover_services(client, args.port, args.port_path)
-        elif operation == "querytree":
-            data = client.call("/querytree", parse_json_argument(args.data))
-        elif operation == "pdin":
-            data = client.call(require_service(discover_services(client, args.port, args.port_path), "pdin_read"))
-        elif operation == "get":
-            data = client.direct_get(args.address)
-        elif operation == "call":
-            data = client.call(args.address, parse_json_argument(args.data))
-        elif operation == "isdu-read":
-            data = client.call(
-                require_service(discover_services(client, args.port, args.port_path), "isdu_read"),
-                {"index": args.index, "subindex": args.subindex},
+    elif operation in {"pdout-write", "isdu-write", "system-command"}:
+        profile = load_selected_profile(args.profile, args.selector)
+        if operation == "pdout-write":
+            process = select_process(
+                profile,
+                "out",
+                args.process_id,
+                parse_mode_values(args.mode_value),
             )
-        elif operation in {"pdout-write", "isdu-write", "system-command"}:
-            profile = load_selected_profile(args.profile, args.selector)
-            if operation == "pdout-write":
-                process = select_process(
-                    profile,
-                    "out",
-                    args.process_id,
-                    parse_mode_values(args.mode_value),
+            normalized = normalize_hex(args.value)
+            if len(normalized) * 4 != process.get("bit_length"):
+                raise ToolError(
+                    "PDOut value length does not match selected process map",
+                    diagnostics={
+                        "process_id": process.get("id"),
+                        "expected_bits": process.get("bit_length"),
+                        "actual_bits": len(normalized) * 4,
+                    },
                 )
-                normalized = normalize_hex(args.value)
-                if len(normalized) * 4 != process.get("bit_length"):
-                    raise ToolError(
-                        "PDOut value length does not match selected process map",
-                        diagnostics={
-                            "process_id": process.get("id"),
-                            "expected_bits": process.get("bit_length"),
-                            "actual_bits": len(normalized) * 4,
-                        },
-                    )
-                request_data = {"newvalue": normalized}
-                logical_write, logical_read = "pdout_write", "pdout_read"
-                read_request = None
-                rollback = "Write the exact normalized pre-read PDOut value."
-            elif operation == "isdu-write":
-                _, normalized = validate_isdu_write(
-                    profile, args.index, args.subindex, args.value
-                )
-                request_data = {
-                    "index": args.index,
-                    "subindex": args.subindex,
-                    "value": normalized,
-                }
-                logical_write, logical_read = "isdu_write", "isdu_read"
-                read_request = {"index": args.index, "subindex": args.subindex}
-                rollback = (
-                    f"Write the backed-up value to ISDU index {args.index}, "
-                    f"subindex {args.subindex} after revalidating identity and ownership."
-                )
-            else:
-                command = _system_command(profile, args.value)
-                if args.confirm_system_command != args.value:
-                    raise ToolError(
-                        "--confirm-system-command must exactly match the command value",
-                        EXIT_SAFETY,
-                    )
-                if (
-                    command.get("risk_class")
-                    in {"persistent", "destructive", "persistent_or_destructive"}
-                    and not args.confirm_persistent_or_destructive
-                ):
-                    raise ToolError(
-                        "Persistent/destructive command requires "
-                        "--confirm-persistent-or-destructive",
-                        EXIT_SAFETY,
-                    )
-                normalized = f"{args.value:02X}"
-                request_data = {"index": 2, "subindex": 0, "value": normalized}
-                logical_write, logical_read = "isdu_write", "isdu_read"
-                read_request = None
-                rollback = command.get(
-                    "rollback",
-                    "Follow the device-specific recovery procedure; a System "
-                    "Command has no readable original value.",
-                )
-
-            typical_write = typical_services(args.port)[logical_write]
-            if not args.apply:
-                return dry_run(
-                    args, {"adr": typical_write, "data": request_data}, profile
-                )
-
-            discovery = discover_services(client, args.port, args.port_path)
-            write_path = require_service(discovery, logical_write)
-            read_path = require_service(discovery, logical_read)
-            identity = mutation_gate(args, client, profile, discovery)
-            process_condition = None
-            if operation == "pdout-write":
-                process_condition = verify_live_process_condition(
-                    client,
-                    require_service(discovery, "isdu_read"),
-                    profile,
-                    process,
-                )
-
-            if operation == "system-command":
-                before = {
-                    "command_original_state": None,
-                    "reason": "ISDU index 2 is write-only and was not pre-read.",
-                    "related_parameters": _read_related_parameters(
-                        client, read_path, profile, command
-                    ),
-                }
-                readable = False
-            else:
-                before = client.call(read_path, read_request)
-                readable = True
-            save_backup(
-                args.backup_file,
-                identity=identity,
-                operation=operation,
-                before=before,
-                intended_request={"adr": write_path, "data": request_data},
-                rollback=rollback,
-                readable_original_state=readable,
+            request_data = {"newvalue": normalized}
+            logical_write, logical_read = "pdout_write", "pdout_read"
+            read_request = None
+            rollback = "Write the exact normalized pre-read PDOut value."
+        elif operation == "isdu-write":
+            _, normalized = validate_isdu_write(
+                profile, args.index, args.subindex, args.value
             )
-            # Recheck identity after the pre-read before dispatching exactly once.
-            current_identity = mutation_gate(args, client, profile, discovery)
-            if current_identity != identity:
-                raise ToolError("Target identity changed after pre-read", EXIT_SAFETY)
-            write_response = client.call(write_path, request_data, mutation=True,
-                                         _authorization=_GUARDED_MUTATION)
-
-            if operation == "system-command":
-                after = {
-                    "write_response": write_response,
-                    "readback": None,
-                    "reason": "Write-only System Command cannot be read back.",
-                    "verification_status": "acknowledged_without_readback",
-                }
-                finish_backup(args.backup_file, after=after, verified=False)
-                data = {
-                    "write": write_response,
-                    "readback": None,
-                    "verification_status": "acknowledged_without_readback",
-                    "backup_file": str(args.backup_file),
-                    "discovery": discovery["services"],
-                }
-            else:
-                readback = client.call(read_path, read_request)
-                expected_hex = normalized
-                actual_hex = normalize_response_hex(readback)
-                verified = actual_hex == expected_hex
-                finish_backup(args.backup_file, after=readback, verified=verified)
-                if not verified:
-                    raise ToolError(
-                        "Write readback does not match the requested value",
-                        EXIT_DEVICE,
-                        {
-                            "expected_hex": expected_hex,
-                            "actual_hex": actual_hex,
-                            "rollback": rollback,
-                            "backup_file": str(args.backup_file),
-                        },
-                    )
-                data = {
-                    "write": write_response,
-                    "readback": readback,
-                    "verified_hex": actual_hex,
-                    "backup_file": str(args.backup_file),
-                    "discovery": discovery["services"],
-                    "process_condition": process_condition,
-                }
+            request_data = {
+                "index": args.index,
+                "subindex": args.subindex,
+                "value": normalized,
+            }
+            logical_write, logical_read = "isdu_write", "isdu_read"
+            read_request = {"index": args.index, "subindex": args.subindex}
+            rollback = (
+                f"Write the backed-up value to ISDU index {args.index}, "
+                f"subindex {args.subindex} after revalidating identity and ownership."
+            )
         else:
-            raise ToolError(f"Unsupported operation: {operation}")
-
-        emit(
-            envelope(
-                ok=True,
-                operation=operation,
-                target=target,
-                identity=identity,
-                data=data,
-                sources=SOURCE_URLS,
+            command = _system_command(profile, args.value)
+            if args.confirm_system_command != args.value:
+                raise ToolError(
+                    "--confirm-system-command must exactly match the command value",
+                    EXIT_SAFETY,
+                )
+            if (
+                command.get("risk_class")
+                in {"persistent", "destructive", "persistent_or_destructive"}
+                and not args.confirm_persistent_or_destructive
+            ):
+                raise ToolError(
+                    "Persistent/destructive command requires "
+                    "--confirm-persistent-or-destructive",
+                    EXIT_SAFETY,
+                )
+            normalized = f"{args.value:02X}"
+            request_data = {"index": 2, "subindex": 0, "value": normalized}
+            logical_write, logical_read = "isdu_write", "isdu_read"
+            read_request = None
+            rollback = command.get(
+                "rollback",
+                "Follow the device-specific recovery procedure; a System "
+                "Command has no readable original value.",
             )
+
+        typical_write = typical_services(args.port)[logical_write]
+        if not args.apply:
+            return dry_run(
+                args, {"adr": typical_write, "data": request_data}, profile
+            )
+
+        discovery = discover_services(client, args.port, args.port_path)
+        write_path = require_service(discovery, logical_write)
+        read_path = require_service(discovery, logical_read)
+        identity = mutation_gate(args, client, profile, discovery)
+        process_condition = None
+        if operation == "pdout-write":
+            process_condition = verify_live_process_condition(
+                client,
+                require_service(discovery, "isdu_read"),
+                profile,
+                process,
+            )
+
+        if operation == "system-command":
+            before = {
+                "command_original_state": None,
+                "reason": "ISDU index 2 is write-only and was not pre-read.",
+                "related_parameters": _read_related_parameters(
+                    client, read_path, profile, command
+                ),
+            }
+            readable = False
+        else:
+            before = client.call(read_path, read_request)
+            readable = True
+        save_backup(
+            args.backup_file,
+            identity=identity,
+            operation=operation,
+            before=before,
+            intended_request={"adr": write_path, "data": request_data},
+            rollback=rollback,
+            readable_original_state=readable,
         )
+        # Recheck identity after the pre-read before dispatching exactly once.
+        current_identity = mutation_gate(args, client, profile, discovery)
+        if current_identity != identity:
+            raise ToolError("Target identity changed after pre-read", EXIT_SAFETY)
+        write_response = client.call(write_path, request_data, mutation=True,
+                                     _authorization=_GUARDED_MUTATION)
+
+        if operation == "system-command":
+            after = {
+                "write_response": write_response,
+                "readback": None,
+                "reason": "Write-only System Command cannot be read back.",
+                "verification_status": "acknowledged_without_readback",
+            }
+            finish_backup(args.backup_file, after=after, verified=False)
+            data = {
+                "write": write_response,
+                "readback": None,
+                "verification_status": "acknowledged_without_readback",
+                "backup_file": str(args.backup_file),
+                "discovery": discovery["services"],
+            }
+        else:
+            readback = client.call(read_path, read_request)
+            expected_hex = normalized
+            actual_hex = normalize_response_hex(readback)
+            verified = actual_hex == expected_hex
+            finish_backup(args.backup_file, after=readback, verified=verified)
+            if not verified:
+                raise ToolError(
+                    "Write readback does not match the requested value",
+                    EXIT_DEVICE,
+                    {
+                        "expected_hex": expected_hex,
+                        "actual_hex": actual_hex,
+                        "rollback": rollback,
+                        "backup_file": str(args.backup_file),
+                    },
+                )
+            data = {
+                "write": write_response,
+                "readback": readback,
+                "verified_hex": actual_hex,
+                "backup_file": str(args.backup_file),
+                "discovery": discovery["services"],
+                "process_condition": process_condition,
+            }
+    else:
+        raise ToolError(f"Unsupported operation: {operation}")
+    return envelope(
+        ok=True, operation=operation, target=target, identity=identity,
+        data=data, sources=SOURCE_URLS,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    try:
+        emit(execute(args))
         return 0
     except ToolError as exc:
-        return fail(operation, exc, target=target)
-
+        return fail(args.command, exc, target={"base_url": args.base_url, "port": args.port})
 
 if __name__ == "__main__":
     sys.exit(main())
