@@ -83,7 +83,16 @@ def test_monitor_and_standalone_image_presentation():
     assert len(result["content"]) == 2
     assert "data_base64" not in json.dumps(result["structuredContent"])
     standalone = present_result({"ok": True, "data": {"images": [frame()], "fresh": False}}, "image")
-    assert len(standalone["content"]) == 1
+    assert [item["type"] for item in standalone["content"]] == ["text", "image"]
+    assert standalone["structuredContent"]["data"]["fresh"] is False
+    assert standalone["structuredContent"]["data"]["image_correlated"] is False
+    assert standalone["structuredContent"]["data"]["image_role"] == "last_image"
+
+
+def test_trigger_without_image_request_has_no_image_warning():
+    payload = {"ok": True, "data": {"valid": True, "completed": True, "ok": False}}
+    result = present_result(payload, "trigger", image_requested=False)
+    assert "image_warning" not in result["structuredContent"]["data"]
 
 
 def test_real_official_mcp_client_receives_decodable_image_once(tmp_path):
@@ -111,6 +120,10 @@ def test_real_official_mcp_client_receives_decodable_image_once(tmp_path):
                 assert second.structuredContent["data"]["image_correlated"] is True
                 assert second.structuredContent["data"]["identity"]["model"] == "O2D542"
                 assert second.structuredContent["data"]["application"]["index"] == "1"
+                last = await session.call_tool("ifm_image", {"target": "sim-camera"})
+                assert last.structuredContent["data"]["image_role"] == "last_image"
+                assert last.structuredContent["data"]["image_correlated"] is False
+                assert [item.type for item in last.content] == ["text", "image"]
                 assert simulator.vision.state.count == 2
 
     with Simulator() as simulator:

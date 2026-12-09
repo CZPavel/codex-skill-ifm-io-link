@@ -48,7 +48,7 @@ def image_content(frame: dict[str, Any]) -> dict[str, Any]:
     return {"type": "image", "mimeType": mime_type, "data": base64.b64encode(data).decode("ascii")}
 
 
-def present_result(payload: dict[str, Any], operation: str) -> dict[str, Any]:
+def present_result(payload: dict[str, Any], operation: str, *, image_requested: bool = True) -> dict[str, Any]:
     """Keep CLI data intact and present correlated inspection images in MCP."""
     metadata = copy.deepcopy(payload)
     images = []
@@ -57,15 +57,16 @@ def present_result(payload: dict[str, Any], operation: str) -> dict[str, Any]:
         records = source.get("results", []) if operation == "monitor" else [source]
         summaries = []
         fields = ("source", "timestamp", "timestamp_origin", "identity", "index", "application", "imager_index",
-                  "accepted", "completed", "valid", "counter_before", "counter", "counter_delta",
+                  "accepted", "completed", "valid", "fresh", "counter_before", "counter", "counter_delta",
                   "ok", "decoded", "image_correlated", "image_fresh", "image_matches_counter",
                   "image_correlation", "image_error", "limitation")
         for record in records:
             summary = {key: record[key] for key in fields if key in record}
             frames = record.get("images", [])
             summary["images"] = [{key: value for key, value in frame.items() if key != "data_base64"} for frame in frames]
-            eligible = (record.get("valid") is True and record.get("completed") is True
-                        and record.get("image_correlated") is True)
+            eligible = (operation == "image" or
+                        (record.get("valid") is True and record.get("completed") is True
+                         and record.get("image_correlated") is True))
             emitted = 0
             if eligible:
                 for frame in frames:
@@ -74,8 +75,12 @@ def present_result(payload: dict[str, Any], operation: str) -> dict[str, Any]:
                         emitted += 1
                     except (ValueError, KeyError, TypeError) as error:
                         summary["image_warning"] = str(error)
-            if not emitted:
-                summary.setdefault("image_warning", "No supported correlated image for this inspection")
+            if operation == "image":
+                summary.update(fresh=False, image_correlated=False, image_role="last_image")
+            if image_requested and not emitted:
+                warning = ("No supported last image is available" if operation == "image"
+                           else "No supported correlated image for this inspection")
+                summary.setdefault("image_warning", warning)
             summaries.append(summary)
         metadata["data"] = ({"results": summaries, **{key: source[key] for key in
                              ("count", "requested_count", "valid", "duration_limit_reached", "identity", "application") if key in source}}
@@ -148,18 +153,20 @@ class MCPServer:
             if not isinstance(name, str) or name not in TOOLS:
                 return self.error(request_id, -32602, "Unknown tool")
             operation = TOOLS[name]
+            image_requested = operation == "image"
             try:
                 arguments = params.get("arguments", {})
                 validate(arguments, tool_definition(name, operation)["inputSchema"])
                 arguments = dict(arguments)
                 target = arguments.pop("target", None)
+                image_requested = image_requested or arguments.get("image") is True
                 # Legacy tools may print diagnostics. Preserve stdout exclusively
                 # for MCP messages even when a backend reports an error.
                 with contextlib.redirect_stdout(sys.stderr):
                     payload = self.service.execute(operation, target, arguments, mcp=True)
             except Exception as exc:
                 payload, _ = error_result(operation, exc)
-            result = present_result(payload, operation)
+            result = present_result(payload, operation, image_requested=image_requested)
         else:
             return self.error(request_id, -32601, "Method not found")
         return {"jsonrpc": "2.0", "id": request_id, "result": result}

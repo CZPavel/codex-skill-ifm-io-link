@@ -104,6 +104,8 @@ result with `image_correlated: true`. The text and structured metadata omit
 pixel bytes. Valid OK/NOK results with missing evidence carry a warning
 and issue no additional trigger. CLI JSON retains the image payload for
 clients including Node-RED.
+`ifm_image` reads the last available frame as a snapshot and reports no
+inspection correlation.
 
 ## Node-RED
 
