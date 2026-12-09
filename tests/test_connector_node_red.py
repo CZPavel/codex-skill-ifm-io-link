@@ -37,6 +37,17 @@ def service_fixture(tmp_path, client, monkeypatch):
     return service
 
 
+def test_palette_accepts_flat_node_red_414_sets_and_grouped_modules():
+    modules = [
+        {"id": "node-red/httpin", "types": ["http in", "http response"], "enabled": True},
+        {"id": "node-red/function", "types": ["function"], "enabled": True},
+        {"id": "node-red/exec", "types": ["exec"], "enabled": False},
+        {"name": "grouped", "nodes": [{"types": ["debug"], "enabled": True}]},
+        {"name": "disabled", "enabled": False, "nodes": [{"types": ["inject"], "enabled": True}]},
+    ]
+    assert ConnectorService._node_red_types({"modules": modules}) == ["debug", "function", "http in", "http response"]
+
+
 def test_service_plan_deploy_verify_rollback_with_private_artifacts(tmp_path, monkeypatch):
     with runtime() as (client, state, _, _):
         service = service_fixture(tmp_path, client, monkeypatch)

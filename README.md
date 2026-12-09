@@ -20,7 +20,7 @@ The canonical skill is `.github/skills/ifm-io-link`. Raw manuals, IODD packages,
 
 ```powershell
 $Installer = Join-Path $env:USERPROFILE ".codex\skills\.system\skill-installer\scripts\install-skill-from-github.py"
-python -X utf8 $Installer --repo CZPavel/codex-skill-ifm-io-link --ref v1.4.0 --path .github/skills/ifm-io-link --name ifm-io-link
+python -X utf8 $Installer --repo CZPavel/codex-skill-ifm-io-link --ref v1.4.1 --path .github/skills/ifm-io-link --name ifm-io-link
 ```
 
 The installer refuses an existing destination. Move the old installation to a verified backup path; do not delete it as the first step.

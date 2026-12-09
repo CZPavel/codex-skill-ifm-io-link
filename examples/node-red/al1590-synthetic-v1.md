@@ -103,8 +103,12 @@ Official contracts:
 - [Credential behavior and omitted credentials branch in upstream runtime](https://github.com/node-red/node-red/blob/master/packages/node_modules/@node-red/runtime/lib/flows/index.js)
 - [Credential storage implementation](https://github.com/node-red/node-red/blob/master/packages/node_modules/@node-red/runtime/lib/nodes/credentials.js)
 
-Validation status: offline API/concurrency/security tests and local fixed
-Function execution; no AL1590 runtime, credential restore or persistence claim.
+Validation includes offline API/concurrency tests and a direct-XI1 run on AL1590
+AB firmware 1.7.0.2, Node-RED 4.1.4-22. The application returned 42 and
+rollback restored the original empty flow list and revision. See
+[the hardware sequence](../../.github/skills/ifm-io-link/references/al1590-automation.md)
+for verified lifecycle and Bearer authentication. Credential/context restore and
+restart persistence remain open.
 
 ## Shared CLI and MCP
 

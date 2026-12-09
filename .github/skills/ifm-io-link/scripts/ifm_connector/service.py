@@ -474,11 +474,16 @@ class ConnectorService:
     def _node_red_types(inventory: dict[str, Any]) -> list[str]:
         types = set()
         for module in inventory.get("modules", []):
-            if not isinstance(module, dict):
+            if not isinstance(module, dict) or module.get("enabled", True) is not True:
                 continue
-            for node in module.get("nodes", []):
-                if isinstance(node, dict) and node.get("enabled", True) is True:
-                    types.update(t for t in node.get("types", []) if isinstance(t, str))
+            # Node-RED 4.1.4 /nodes returns node sets directly. Some
+            # inventories group the same sets under a module's "nodes".
+            children = module.get("nodes", [])
+            node_sets = [module, *(children if isinstance(children, list) else [])]
+            for node in node_sets:
+                supported = node.get("types") if isinstance(node, dict) and node.get("enabled", True) is True else None
+                if isinstance(supported, list):
+                    types.update(name for name in supported if isinstance(name, str))
         return sorted(types)
 
     @staticmethod
