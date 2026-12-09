@@ -39,7 +39,7 @@
   "archive_findings": [
     {
       "archive": "DescriptionFile_AL130x_AL190x_GSDML_PN_3-1-99.zip",
-      "finding": "Contains GSDML V2.35 Integration Edition 2 dated 2024-11-12 for AL1304..AL1309, AL1400..AL1403 and AL1901."
+      "finding": "Contains GSDML V2.35 Integration Edition 2 dated 2024-11-12 for AL1304..AL1309, AL1400..AL1403 and AL1901, and a separate AL1900 GSDML V2.34 dated 2018-11-05."
     },
     {
       "archive": "Startup Package Internet Browser 8.0.0",
@@ -67,12 +67,22 @@
     {"id": "WEB-AL1306", "url": "https://www.ifm.com/cz/cs/product/AL1306", "authority": "primary", "accessed_at": "2026-07-20"},
     {"id": "WEB-O1D110", "url": "https://www.ifm.com/cz/cs/product/O1D110", "authority": "primary", "accessed_at": "2026-07-20"},
     {"id": "WEB-OPD101", "url": "https://www.ifm.com/cz/cs/product/OPD101", "authority": "primary", "accessed_at": "2026-07-20"},
-    {"id": "WEB-DV2131", "url": "https://www.ifm.com/cz/cs/product/DV2131", "authority": "primary", "accessed_at": "2026-07-20"}
+    {"id": "WEB-DV2131", "url": "https://www.ifm.com/cz/cs/product/DV2131", "authority": "primary", "accessed_at": "2026-07-20"},
+    {"id": "AL1900-MAN-EN-MEMBER", "url": "https://www.ifm.com/restservices/gb/en/productdetail/documents/AL1900", "authority": "primary", "accessed_at": "2026-12-09", "revision": "80284837/03, 10/2021, FW 3.1.x", "sha256": "3154b5bf6efe07ed09ac243cf1ca64adfe9ef14b04f570ee8df6d12d350934c0"},
+    {"id": "AL1900-DS-EN-20240930", "url": "https://media.ifm.com/dam/38fdf49d-184a-47c3-a130-662ccf18131c/Original/AL1900-00_EN-GB.pdf", "authority": "primary", "accessed_at": "2026-12-09", "revision": "AL1900-00, 30.09.2024", "sha256": "65bab29a4c5fbd0a04fe4ac47d16bc9e338b5db2351e4105bc18ece55d45dad0"},
+    {"id": "AL1901-MAN-GB-01", "url": "https://media.ifm.com/dam/01a0a4cd-68ca-770e-878a-cbd28b9b1ee5/Original/11573500_01_GB.pdf?contentdisposition=inline", "authority": "primary", "accessed_at": "2026-12-09", "revision": "11573500/01, 07/2024", "sha256": "1cf6fb988185a01047acbde491a67e95158bad2e1cffef74d63a505524a62ecf"},
+    {"id": "AL1901-DS-EN-20240930", "url": "https://media.ifm.com/dam/7ba27bde-af14-4b9c-b27e-f9e4a829eea0/Original/AL1901-00_EN-GB.pdf", "authority": "primary", "accessed_at": "2026-12-09", "revision": "AL1901-00, 30.09.2024", "sha256": "1477126e26350b010728eade2f0dfe3f12dfc33abe58c23f791a84346b0775bc"},
+    {"id": "DP1617-MAN-EN", "url": "https://media.ifm.com/dam/01a0ee1c-7985-77e1-9bcd-962c1d97b3a3/Original/11734472_02_GB.pdf?contentdisposition=inline", "authority": "primary", "accessed_at": "2026-12-09", "revision": "11734472/02, 09/2026", "sha256": "0a6b850f389530298fb59e57dae60c4103662bc67df1ca4f1e9fab0d6975f405"},
+    {"id": "DP1617-IODD-CATALOG", "url": "https://www.ifm.com/restservices/gb/en/productdetail/relatedDownloads/DP1617", "authority": "primary", "accessed_at": "2026-12-09", "revision": "2026-06-10, V1.3.60.11", "covers": ["Bargraph 00077F", "Segment 000780", "Running-Light 000781", "Position 000782"]},
+    {"id": "DP1617-IODD-PDF-000780", "url": "https://media.ifm.com/dam/019f033b-7f27-7c1d-bcec-8fdcdb2d8961/Original/ifm-000780-20260610-IODD11-en.pdf", "authority": "primary", "accessed_at": "2026-12-09", "revision": "2026-06-10, V1.3.60.11", "sha256": "76942970f2d9c7861e09ceb0d8819b4e7e095bbe327cdb106a9f02521a1acac4"},
+    {"id": "O2D542-DS-EN", "url": "https://media.ifm.com/dam/0347fc1a-4eec-406f-b663-8213d8ab6b06/Original/O2D542-01_EN-GB.pdf", "authority": "primary", "accessed_at": "2026-12-09", "revision": "O2D542-01, EN-GB, 12.06.2024"},
+    {"id": "O2X5XX-PROG-MAN-MIRROR", "url": "https://cdn.automationdirect.com/static/manuals/ifm/o2x5xxprogrammingmanual.pdf", "authority": "manufacturer document on distributor mirror", "accessed_at": "2026-12-09", "revision": "11591357/00, en-GB, 02/2024", "sha256": "9626d9896225249595b537182c4b46fa9e0e77b05cd2a439dc1dee58f435bea2"},
+    {"id": "IFM-GH-o2x5xx-python", "url": "https://github.com/ifm/o2x5xx-python/tree/52530462298bd56ea98a4523b189cb5ff03681c7", "authority": "primary", "accessed_at": "2026-12-09", "revision": "52530462298bd56ea98a4523b189cb5ff03681c7", "sha256": "f61fb3b2f489c03da22f3f641175ac1f5e2ce3ac4aa91f4bb19269ddd181681e"},
+    {"id": "IFM-O2D5XX-STARTUP", "url": "https://www.ifm.com/de/en/download/efe250_Startup_Package_O2D5xx", "authority": "primary", "accessed_at": "2026-12-09", "covers": ["O2D5xx downloads", "firmware", "GSDML"]}
   ],
   "known_gaps": [
-    "The complete current AL1304 manual is not present in the local corpus.",
     "The BLOB 1.2.1 transfer profile is available, but the OPD101 352-point dataset content is not defined by the available primary source.",
-    "No target master IP, firmware or read-only live capture was supplied.",
+    "AL1590 deployed firmware and PLC-origin PDO readback remain unverified. Local hardware captures remain outside the publishable skill.",
     "Security and authentication behavior must be rechecked against the deployed master firmware."
   ]
 }

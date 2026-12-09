@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ifm-connector"
+dynamic = ["version"]
+description = "Evidence-driven IFM IO-Link and O2D shared connector, CLI, MCP and simulator"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+ifmctl = "ifm_connector.cli:main"
+ifm-mcp = "ifm_connector.mcp_server:main"
+ifm-simulator = "ifm_connector.simulator:main"
+
+[tool.setuptools]
+packages = ["ifm_connector"]
+package-dir = {"" = ".github/skills/ifm-io-link/scripts"}
+py-modules = ["common", "decode_process_data", "ifm_iot_core_client", "ifm_kb_lookup", "inspect_iodd", "moneo_api_client", "opd_profile_frames", "verify_sources"]
+
+[tool.setuptools.dynamic]
+version = {file = "VERSION"}
+
+[tool.setuptools.data-files]
+"share/ifm-connector/references" = [".github/skills/ifm-io-link/references/*.json"]

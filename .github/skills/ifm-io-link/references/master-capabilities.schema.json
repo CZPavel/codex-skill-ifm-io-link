@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence-scoped IFM master capabilities (not sensor IODD)",
+  "type": "object",
+  "required": ["schema_version", "model", "firmware_scope", "capabilities"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "model": {"enum": ["AL1304", "AL1590"]},
+    "firmware_scope": {"type": "string"},
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "interface", "status", "firmware_scope", "evidence", "test", "limits"],
+        "properties": {
+          "id": {"type": "string"}, "interface": {"type": "string"},
+          "status": {"enum": ["documented", "static_source", "simulated", "runtime_verified", "unsupported_by_evidence", "unknown"]},
+          "firmware_scope": {"type": "string"},
+          "evidence": {"type": "array", "items": {"type": "object", "required": ["source", "locator"], "properties": {"source": {"type": "string"}, "locator": {"type": "string"}}}},
+          "test": {"type": "string"}, "limits": {"type": "string"}
+        }
+      }
+    }
+  }
+}

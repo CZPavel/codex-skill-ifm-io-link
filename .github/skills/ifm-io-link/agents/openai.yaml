@@ -1,4 +1,4 @@
 interface:
-  display_name: "IFM & IO-Link Integration"
-  short_description: "Resolve IODD, decode data, and guard IFM REST writes"
-  default_prompt: "Use $ifm-io-link to resolve the exact IODD, decode IO-Link data with evidence, and build a discovery-first IFM IoT Core workflow."
+  display_name: "IFM IO-Link and Vision Integration"
+  short_description: "IFM IO-Link and O2D542 diagnostics and integration"
+  default_prompt: "Use $ifm-io-link to identify my IFM device and verify an IO-Link workflow or an O2D542 inspection with the correct protocol."

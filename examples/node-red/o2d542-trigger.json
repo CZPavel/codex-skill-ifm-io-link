@@ -1,0 +1,156 @@
+[
+  {
+    "id": "04b803014a3f1022",
+    "type": "tab",
+    "label": "IFM O2D542 · trigger and results",
+    "disabled": false,
+    "info": "Manual inspection over the shared IFM connector. Start with the simulator."
+  },
+  {
+    "id": "04b803014a3f1023",
+    "type": "inject",
+    "z": "04b803014a3f1022",
+    "name": "Trigger once",
+    "x": 150,
+    "y": 100,
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "wires": [
+      [
+        "04b803014a3f1024"
+      ]
+    ]
+  },
+  {
+    "id": "04b803014a3f1024",
+    "type": "exec",
+    "z": "04b803014a3f1022",
+    "name": "IFM connector · camera",
+    "x": 390,
+    "y": 100,
+    "command": "ifmctl --target camera --json trigger --image --apply",
+    "addpay": false,
+    "append": "",
+    "useSpawn": "false",
+    "timer": "30",
+    "winHide": true,
+    "oldrc": false,
+    "wires": [
+      [
+        "04b803014a3f1025"
+      ],
+      [
+        "04b803014a3f1028"
+      ],
+      [
+        "04b803014a3f1029"
+      ]
+    ]
+  },
+  {
+    "id": "04b803014a3f1025",
+    "type": "function",
+    "z": "04b803014a3f1022",
+    "name": "Separate result, JPEG and errors",
+    "x": 670,
+    "y": 100,
+    "func": "let message;\ntry {\n    message = JSON.parse(msg.payload);\n} catch (error) {\n    return [null, null, { payload: { error: \"Invalid connector JSON\", detail: error.message } }];\n}\nif (!message.ok) return [null, null, { payload: message.error || message }];\nconst result = message.data;\nif (!result || !result.valid || !result.completed) {\n    return [null, null, { payload: { error: \"No fresh inspection\", result } }];\n}\nconst { images, raw_base64, async_messages, ...summary } = result;\nconst report = { payload: { ...summary, target: message.target, source: message.source } };\nconst frame = images?.find((image) => image.format === \"jpeg\" || image.format === \"mono8\");\nconst image = frame && (result.image_correlated === true || result.image_matches_counter === true) ? {\n    payload: Buffer.from(frame.data_base64, \"base64\"),\n    counter: result.counter,\n    width: frame.width,\n    height: frame.height,\n    format: frame.format,\n    contentType: frame.format === \"jpeg\" ? \"image/jpeg\" : \"application/octet-stream\",\n    source: message.source\n} : null;\nconst warning = image ? null : { payload: { error: \"No correlated image in this inspection\", counter: result.counter, detail: result.image_error } };\nreturn [report, image, warning];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "04b803014a3f1026"
+      ],
+      [
+        "04b803014a3f1027"
+      ],
+      [
+        "04b803014a3f1028"
+      ]
+    ]
+  },
+  {
+    "id": "04b803014a3f1026",
+    "type": "debug",
+    "z": "04b803014a3f1022",
+    "name": "Inspection and raw result",
+    "x": 950,
+    "y": 60,
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "wires": []
+  },
+  {
+    "id": "04b803014a3f1027",
+    "type": "debug",
+    "z": "04b803014a3f1022",
+    "name": "Image Buffer",
+    "x": 930,
+    "y": 100,
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "wires": []
+  },
+  {
+    "id": "04b803014a3f1028",
+    "type": "debug",
+    "z": "04b803014a3f1022",
+    "name": "Connector errors",
+    "x": 940,
+    "y": 145,
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "wires": []
+  },
+  {
+    "id": "04b803014a3f1029",
+    "type": "switch",
+    "z": "04b803014a3f1022",
+    "name": "Command failed",
+    "x": 655,
+    "y": 200,
+    "property": "payload.code",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "neq",
+        "v": "0",
+        "vt": "num"
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 1,
+    "wires": [
+      [
+        "04b803014a3f1028"
+      ]
+    ]
+  }
+]

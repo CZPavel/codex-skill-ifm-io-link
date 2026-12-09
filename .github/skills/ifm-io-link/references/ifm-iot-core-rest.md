@@ -4,6 +4,15 @@
 
 Addresses vary by family and firmware. Read `gettree`, preserve the logical service, typical path and actual uniquely discovered path. A write must not proceed with an unconfirmed hardcoded path.
 
+Use global `--port-path /exact/discovered/port/root` for an explicitly discovered
+non-default layout. Discovery must never select another port by suffix alone.
+`identity` reads the attached sensor; `master-identity` reads master identity;
+`api-identity` reads `/getidentity` even when authentication prevents tree access.
+Do not treat API application/component versions as master firmware identity.
+AL1304 observed `swrevision`/`hwrevision` fields and a root identifier that was not
+a service prefix. Batch `datatosend` uses data-resource paths, not `/getdata` service
+paths on that tested firmware. See master capability profiles for exact scope.
+
 Typical request:
 
 ```json
@@ -28,9 +37,14 @@ Credentials come only from `IFM_IOT_USERNAME`, `IFM_IOT_PASSWORD` and `IFM_IOT_T
 ```powershell
 python scripts/ifm_iot_core_client.py --base-url https://master.example --ca-file plant-ca.pem --port 1 discover
 python scripts/ifm_iot_core_client.py --base-url https://master.example --port 1 identity
+python scripts/ifm_iot_core_client.py --base-url https://master.example api-identity
+python scripts/ifm_iot_core_client.py --base-url https://master.example --port 1 master-identity
 python scripts/ifm_iot_core_client.py --base-url https://master.example --port 1 isdu-read 684
 ```
 
 PDOut may be owned by an active PLC/fieldbus connection. Do not fight ownership or retry a rejected mutation. See `write-safety.md`.
+
+Raw `get`/`call` reject mutations and unknown services through the same classifier.
+HTTP200 alone is insufficient: preserve IoT service code, validity/PQI and raw bytes.
 
 Primary sources: exact AL1306 IoT Core manual, pinned `ifm/iot-core`, and the source registry.
