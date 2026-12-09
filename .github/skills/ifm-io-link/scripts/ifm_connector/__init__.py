@@ -15,7 +15,7 @@ else:
     try:
         __version__ = version("ifm-connector")
     except PackageNotFoundError:
-        __version__ = "1.2.0"
+        __version__ = "1.3.0"
 
 
 def reference_path(name: str) -> Path:

@@ -1,6 +1,6 @@
 # O2D542 on XML-RPC and PCIC
 
-Live scope covers O2D542 AA, firmware 1.25.9509, ifm Vision Assistant and
+Live scope covers O2D542 AA, firmware 1.25.9509 and 1.33.30, ifm Vision Assistant and
 O2x5xx plug-in 2.10.12.0. O2D542 publishes TCP/IP and PROFINET. For other
 articles, confirm the applicable part of the family programming manual.
 
@@ -23,6 +23,22 @@ articles, confirm the applicable part of the family programming manual.
    network changes in this GUI and assigns IP ownership to the PLC.
    **Interfaces** displays PCIC and fieldbus settings. Return to **Monitor**
    to resume Run, then disconnect before a scripted edit.
+
+## Set a persistent address through Vision Assistant
+
+1. On a standalone lab unit without a PLC, set **Device setup → Interfaces →
+   Active fieldbus → None** and save. This menu on the tested O2D542 AA offered
+   None and PROFINET. Vision Assistant may prompt for a reboot. If Network
+   becomes editable immediately, the reboot can follow the network save.
+2. In **Network**, turn DHCP off and set the approved static IP and mask.
+   The tested GUI rejected a blank gateway and `0.0.0.0` with error `10017`.
+   In an isolated segment, the run used the actual directly attached lab PC
+   interface with IP forwarding disabled as the required gateway field.
+   For a routed installation use the assigned gateway for that segment.
+3. Save, wait for the connection to return, then perform a normal reboot.
+   Verify discovery with the intended MAC and flags, and make a new XML-RPC
+   connection to the configured target. `doctor --interface <lab-interface-IPv4>`
+   reports the configured address, discovered address, identity and application state.
 
 ## Backup, edit and recovery
 
@@ -48,6 +64,26 @@ change the bounded field as JSON text, validate, save and reopen. This
 verified `threshold_min_brightness` on the camera. Contour/ROI editing
 is tool-specific. `HWROI` is a sensor acquisition region.
 
+## Automatic focus and exposure through XML-RPC
+
+Use an authorized copy with Process Interface trigger and disconnected
+physical outputs. Check the real scene and choose a rectangular AF/AE ROI
+within that application's `HWROI`. Use the intended imager and stable lighting.
+Preview first and add `--apply` after inspecting the plan.
+
+```powershell
+ifmctl --config $IfmConfig --target camera --json application-auto-imager --index $AppIndex --imager-index 1 --roi '{"center_x":270,"center_y":335,"width":500,"height":420}' --min-gain 1 --max-gain 4 --saturated-ratio 0.02 --duration 90
+```
+
+The shared CLI/MCP operation runs the camera's autofocus, then automatic
+exposure. It checks observed progress or changed parameters, checks the
+focus candidates and exposure result, validates and reopens the saved
+application. Focus is in metres, exposure in microseconds and analog gain
+is a multiplier. The CLI reports the supported firmware through
+`capabilities`. Use a separate explicit `trigger --image --apply` once the
+application is active and optics have settled. The first shot may lack a
+baseline for image correlation.
+
 ## Trigger and interpret
 
 Configure **Process Interface** trigger. Keep other trigger sources quiet.
@@ -59,24 +95,49 @@ preserves model-specific fields raw. A rejection or timeout differs from
 a fresh NOK result.
 
 `I01?` retrieves JPEG. The image chunk header version is independent of
-PCIC protocol V3. Live firmware 1.25.9509 used header v2. Result and image
+PCIC protocol V3. Both verified firmware versions used header v2. Result and image
 counters can use independent sequences. For `image_correlated`, the adapter
 brackets the trigger with image reads on the same connection and checks one
 new frame, increasing device timestamp, zero image error status and one
 new result. A missing prior image or ambiguous sequence cannot establish
 correlation. Keep `timestamp_origin` and the raw result where auditability
 matters.
+Firmware 1.33.30 returned JPEG chunks with trailing alignment zeros. MCP
+removes bounded trailing alignment bytes when building the native JPEG
+content. CLI JSON keeps the exact chunk bytes.
 
-## Firmware
+## Firmware through Vision Assistant
 
 Confirm the exact article and hardware revision, supported path from the
 current firmware, stable power, compatible GUI, supported static network
-and a reachable recovery path. Take native backups and use the vendor's
-supported procedure. Read back the MAC, firmware, network and applications
-after reboot and repeat a known trigger. Check actual device state before
-repeating an upload with an uncertain outcome. The GUI advertised 1.33.30
-on the tested unit. The live session covered a normal reboot and temporary
-address recovery. Firmware flashing remains an independent operation.
+and a reachable recovery path. Take native backups and check the package
+against the vendor catalog and SWU hardware manifest. On the tested O2D542 AA,
+**Device setup → General → Update** accepted the O2x5xx 1.33.30 SWU and ran
+the direct upgrade from 1.25.9509. The GUI exposes stages for config export,
+flash and config import. Let an in-progress flash finish. In this run the
+vendor recovery HTTP status responded on TCP 8080, then ports 80 and 50010
+returned in normal operation. Read back the MAC, firmware, network and
+applications after reboot and repeat a known trigger. Check actual device
+state before any further upload if the outcome is uncertain.
+
+## Factory reset and empty inventory through Vision Assistant
+
+Finish all acquisitions and native exports. Confirm the scope of any storage
+attached to the camera. Stop Run and choose **Device setup → General →
+Factory settings → Reset**. The tested firmware 1.33.30 reset prompted for
+factory settings and then reported that the network settings were reset.
+Rediscover the exact MAC, use the temporary address workflow if needed, and
+query `applications`. The tested reset cleared the user inventory. To
+delete individual remaining applications where authorized, use
+`application-delete --index <index> --apply`, using the actual ID and index
+read from a fresh inventory before each deletion. Repeat the inventory
+after each change because indices can move. Application deletion by itself
+does not reset device settings.
+
+Reapply only the approved static network settings, reboot normally, and use
+`identity`, `applications` and `doctor` in a new connection. An empty
+O2D542 can report no active application and reject application-dependent
+PCIC queries. Its identity and application list remain readable.
 
 - [O2D542-01 model datasheet](https://media.ifm.com/dam/0347fc1a-4eec-406f-b663-8213d8ab6b06/Original/O2D542-01_EN-GB.pdf)
 - [IFM programming manual 11591357/00](https://cdn.automationdirect.com/static/manuals/ifm/o2x5xxprogrammingmanual.pdf), sections 3.1–3.4.

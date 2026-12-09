@@ -51,8 +51,9 @@ class VisionState:
                                 "Description": "Deterministic simulator, no optical algorithm",
                                 "TriggerMode": "2", "PcicTcpResultSchema": '{"synthetic":true}',
                                 "LogicGraph": '{"synthetic":true}',
+                                "FocusDistance": "0.5", "HWROI": "{\"x\":0,\"y\":0,\"width\":1280,\"height\":960}",
                                 "imagers": {1: {"Id": "1", "Name": "Synthetic imager", "Type": "normal",
-                                                "ExposureTime": "1000", "QualityCheckConfig": "{}"}}}}
+                                                "ExposureTime": "1000", "AnalogGainFactor": "1", "QualityCheckConfig": "{}"}}}}
         self.active = 1
         self.session = None
         self.editing = None
@@ -196,6 +197,23 @@ class VisionState:
                 if obj is self.shadow:
                     return {"TriggerMode": {"min": "1", "max": "8"}}
                 return {"ExposureTime": {"min": "100", "max": "100000"}}
+            if method == "startCalculateAutofocus":
+                json.loads(args[0])
+                self.shadow["FocusDistance"] = "0.42"
+                return None
+            if method in {"getProgressCalculateAutofocus", "getProgressCalculateExposureTime"}:
+                return 1.0
+            if method == "getAutofocusDistances":
+                return "0.42,0.8"
+            if method == "stopCalculateAutofocus":
+                return None
+            if method == "startCalculateExposureTime":
+                json.loads(args[0])
+                obj["ExposureTime"] = "2500"
+                obj["AnalogGainFactor"] = "2"
+                return None
+            if method == "getAutoExposureResult":
+                return json.dumps({"exposureTime": 2500, "analogGainFactor": 2})
             if method == "getParameter":
                 return obj[args[0]]
             if method == "setParameter":
@@ -212,6 +230,8 @@ class VisionState:
                 return []
             if method == "save":
                 self.applications[self.editing] = copy.deepcopy(self.shadow)
+                if self.scenario == "uncertain-save":
+                    time.sleep(1)
                 return None
             if method == "getImagerConfigList":
                 return [{"Id": str(index), "Name": imager["Name"]}
@@ -342,7 +362,7 @@ class VisionSimulator:
     def __init__(self, host="127.0.0.1", rpc_port=0, pcic_port=0, scenario="normal"):
         if host not in {"127.0.0.1", "localhost"}:
             raise ValueError("The simulator binds to loopback only")
-        if scenario not in {"normal", "timeout", "disconnect", "stale", "error", "uncertain-import"}:
+        if scenario not in {"normal", "timeout", "disconnect", "stale", "error", "uncertain-import", "uncertain-save"}:
             raise ValueError("Unknown vision simulator scenario")
         self.state = VisionState(scenario)
         self.rpc_server = ThreadingHTTPServer((host, int(rpc_port)), _RPCHandler)

@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import copy
 import contextlib
 import json
+import struct
 import sys
+import zlib
 from typing import Any, TextIO
 
 from common import ToolError
@@ -16,6 +20,68 @@ from .service import ConnectorService, MUTATIONS, OFFLINE_OPERATIONS, OPERATION_
 SUPPORTED_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_MESSAGE_BYTES = 4 * 1024 * 1024
 TOOLS = {"ifm_" + operation.replace("-", "_"): operation for operation in OPERATION_ARGUMENTS}
+
+
+def image_content(frame: dict[str, Any]) -> dict[str, Any]:
+    """Encode the camera image once as native MCP content."""
+    data = base64.b64decode(frame["data_base64"], validate=True)
+    if frame.get("format") == "jpeg":
+        # Some camera JPEG chunks include alignment zeros after the EOI marker.
+        jpeg = data.rstrip(b"\x00")
+        if len(data) - len(jpeg) > 15 or not jpeg.startswith(b"\xff\xd8") or not jpeg.endswith(b"\xff\xd9"):
+            raise ValueError("Invalid JPEG image")
+        data = jpeg
+        mime_type = "image/jpeg"
+    elif frame.get("format") == "mono8":
+        width, height = frame["width"], frame["height"]
+        if (type(width) is not int or type(height) is not int or width <= 0 or height <= 0
+                or width * height > 16_000_000 or len(data) != width * height):
+            raise ValueError("Invalid mono8 dimensions or pixel count")
+        def chunk(kind, value):
+            return struct.pack(">I", len(value)) + kind + value + struct.pack(">I", zlib.crc32(kind + value))
+        rows = b"".join(b"\x00" + data[row * width:(row + 1) * width] for row in range(height))
+        data = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 0, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+        mime_type = "image/png"
+    else:
+        raise ValueError("Unsupported camera image format")
+    return {"type": "image", "mimeType": mime_type, "data": base64.b64encode(data).decode("ascii")}
+
+
+def present_result(payload: dict[str, Any], operation: str) -> dict[str, Any]:
+    """Keep CLI data intact and present correlated inspection images in MCP."""
+    metadata = copy.deepcopy(payload)
+    images = []
+    if payload.get("ok") and operation in {"trigger", "monitor", "image"}:
+        source = payload.get("data") or {}
+        records = source.get("results", []) if operation == "monitor" else [source]
+        summaries = []
+        fields = ("source", "timestamp", "timestamp_origin", "identity", "index", "application", "imager_index",
+                  "accepted", "completed", "valid", "counter_before", "counter", "counter_delta",
+                  "ok", "decoded", "image_correlated", "image_fresh", "image_matches_counter",
+                  "image_correlation", "image_error", "limitation")
+        for record in records:
+            summary = {key: record[key] for key in fields if key in record}
+            frames = record.get("images", [])
+            summary["images"] = [{key: value for key, value in frame.items() if key != "data_base64"} for frame in frames]
+            eligible = (record.get("valid") is True and record.get("completed") is True
+                        and record.get("image_correlated") is True)
+            emitted = 0
+            if eligible:
+                for frame in frames:
+                    try:
+                        images.append(image_content(frame))
+                        emitted += 1
+                    except (ValueError, KeyError, TypeError) as error:
+                        summary["image_warning"] = str(error)
+            if not emitted:
+                summary.setdefault("image_warning", "No supported correlated image for this inspection")
+            summaries.append(summary)
+        metadata["data"] = ({"results": summaries, **{key: source[key] for key in
+                             ("count", "requested_count", "valid", "duration_limit_reached", "identity", "application") if key in source}}
+                            if operation == "monitor" else summaries[0])
+    return {"content": [{"type": "text", "text": json.dumps(metadata, ensure_ascii=False)}, *images],
+            "structuredContent": metadata, "isError": not payload["ok"]}
 
 
 def tool_definition(name: str, operation: str) -> dict[str, Any]:
@@ -93,7 +159,7 @@ class MCPServer:
                     payload = self.service.execute(operation, target, arguments, mcp=True)
             except Exception as exc:
                 payload, _ = error_result(operation, exc)
-            result = {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], "structuredContent": payload, "isError": not payload["ok"]}
+            result = present_result(payload, operation)
         else:
             return self.error(request_id, -32601, "Method not found")
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
