@@ -1,0 +1,56 @@
+[
+  {
+    "id": "ifm_lab_demo_tab",
+    "type": "tab",
+    "label": "IFM LAB demo",
+    "disabled": false,
+    "info": "al1590-synthetic-v1"
+  },
+  {
+    "id": "ifm_lab_demo_input",
+    "type": "http in",
+    "z": "ifm_lab_demo_tab",
+    "name": "Synthetic request",
+    "url": "/ifm-lab/demo/synthetic",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 160,
+    "y": 100,
+    "wires": [
+      [
+        "ifm_lab_demo_transform"
+      ]
+    ]
+  },
+  {
+    "id": "ifm_lab_demo_transform",
+    "type": "function",
+    "z": "ifm_lab_demo_tab",
+    "name": "21 times 2",
+    "func": "msg.payload = {\"synthetic\":true,\"run_id\":\"demo\",\"sequence\":1,\"input\":21,\"value\":42,\"quality\":\"synthetic\"};\nmsg.payload.value = msg.payload.input * 2;\nmsg.headers = {'Content-Type':'application/json'};\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 100,
+    "wires": [
+      [
+        "ifm_lab_demo_output"
+      ]
+    ]
+  },
+  {
+    "id": "ifm_lab_demo_output",
+    "type": "http response",
+    "z": "ifm_lab_demo_tab",
+    "name": "Synthetic JSON",
+    "statusCode": "200",
+    "headers": {},
+    "x": 610,
+    "y": 100,
+    "wires": []
+  }
+]

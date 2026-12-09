@@ -1,6 +1,6 @@
 ---
 name: ifm-io-link
-description: Safe, evidence-driven integration for IFM and generic IO-Link masters, sensors, actuators, IODD files, IFM IoT Core REST/JSON, moneo REST/MQTT, ISDU, PDIn/PDOut, events, diagnostics, industrial protocol selection, and IFM O2D542/O2D5xx vision. Use for Czech or English requests involving IFM, IO-Link, IODD XML/ZIP, AL13xx/AL15xx/AL19xx masters, AL1304, AL1306, AL1590, AL1900, AL1901, O1D110, OPD101, DV2131, DP1617, moneo, MQTT, OPC UA, PROFINET, EtherNet/IP, EtherCAT, Modbus TCP, process-data decoding, parameter reads, guarded device writes, ifm Vision Assistant, XML-RPC backup, PCIC triggers and results, or the shared IFM CLI/MCP/simulator. Do not use for unrelated networking or unapproved production/device mutations.
+description: Safe, evidence-driven integration for IFM IO-Link masters, sensors, actuators, IODD files, IoT Core REST/JSON, AL1590 embedded Node-RED, moneo REST/MQTT, diagnostics and O2D542/O2D5xx vision. Use for Czech or English requests involving AL1304, AL1306, AL1590, AL1900, AL1901, O1D110, OPD101, DV2131, DP1617, TLS and first login, ISDU, PDIn/PDOut, OPC UA, PROFINET, EtherNet/IP, EtherCAT, Modbus TCP, guarded device writes, O2D542 headless IP/firmware/reset, XML-RPC, PCIC, or the shared Python CLI/MCP/simulator. Do not use for unrelated networking or unapproved device mutations.
 ---
 
 # IFM and IO-Link workflow
@@ -21,7 +21,9 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 
 ## Route by device and operation
 
-- O2D542 and O2D5xx: use `references/o2d542-connector.md` for target diagnosis, static IP, native backup, camera-side AF/AE, PCIC trigger/result/image, and the vendor GUI update and reset. Identify the camera by model and MAC or serial. Keep one operator and release GUI edit before scripting.
+- O2D542 and O2D5xx: use `references/o2d542-connector.md` for diagnosis, backup, AF/AE and PCIC. For direct IP, fieldbus, firmware and factory service on the verified O2D542 AA, read `references/o2d542-headless-service.md`. Pin the hardware identity and keep one operator.
+
+- AL1590: read `references/master-al1590-profinet.md` for TLS, onboarding, live 1.7.0.2 evidence and PLC boundaries. Use `references/al1590-automation.md` for the CLI, configuration backup/restore and Node-RED Admin workflow.
 - Master, sensor and IODD requests: follow the IO-Link sequence above. Select a named target with read-only permissions by default. The shared CLI, MCP server and loopback simulator are documented in `references/shared-connector.md`.
 - Local document evidence: use the user-configured verified index and selection manifest. Device behavior must be tied to the exact model and firmware.
 
@@ -56,7 +58,7 @@ python (Join-Path $SkillRoot "scripts\ifm_iot_core_client.py") --base-url https:
 python (Join-Path $SkillRoot "scripts\moneo_api_client.py") --base-url https://moneo.example nodes
 ```
 
-Credentials come only from `IFM_IOT_USERNAME`, `IFM_IOT_PASSWORD`, `IFM_IOT_TOKEN` or `MONEO_PAT`. Never disable TLS verification, log credentials, or embed them in URLs.
+Use per-target `auth_env` for IoT Core credentials, or the defaults `IFM_IOT_USERNAME`, `IFM_IOT_PASSWORD` and `IFM_IOT_TOKEN`. Node-RED Admin has a separate token reference. moneo uses `MONEO_PAT`. Keep TLS verification enabled and credentials out of URLs and logs.
 
 ## Required delivery checks
 

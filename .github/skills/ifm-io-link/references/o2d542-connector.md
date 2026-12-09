@@ -4,6 +4,9 @@ Live scope covers O2D542 AA, firmware 1.25.9509 and 1.33.30, ifm Vision Assistan
 O2x5xx plug-in 2.10.12.0. O2D542 publishes TCP/IP and PROFINET. For other
 articles, confirm the applicable part of the family programming manual.
 
+For the verified O2D542 AA 1.33.30 service path without Vision Assistant,
+see [headless network, fieldbus, firmware and reset](o2d542-headless-service.md).
+
 ## Recover communication
 
 1. Run `ifmctl network-discover --interface <lab-interface-IPv4>`. Bind the

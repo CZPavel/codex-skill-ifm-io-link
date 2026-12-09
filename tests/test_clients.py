@@ -503,10 +503,10 @@ def test_auth_is_environment_only_and_redacted(monkeypatch):
         seen["headers"] = dict(request.header_items())
         return FakeResponse({"code": 200, "data": {}})
 
-    monkeypatch.setattr(ifm_client.urllib.request, "urlopen", fake_urlopen)
     client = ifm_client.IoTCoreClient(
         "https://master.example", auth_mode="ifm-json", code_format="string"
     )
+    monkeypatch.setattr(client._opener, "open", fake_urlopen)
     assert client.call("gettree")["code"] == 200
     serialized = json.dumps(seen)
     assert "do-not-print" not in serialized
