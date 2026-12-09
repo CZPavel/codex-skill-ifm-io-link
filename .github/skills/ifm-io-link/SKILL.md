@@ -21,7 +21,7 @@ $SkillRoot = (Resolve-Path (Join-Path $env:USERPROFILE ".codex\skills\ifm-io-lin
 
 ## Route by device and operation
 
-- O2D542 and O2D5xx: use `references/o2d542-connector.md` for target diagnosis, static IP, native backup, camera-side AF/AE, PCIC trigger/result/image, and the vendor GUI update and reset. Identify the camera by model and MAC or serial. Keep one operator and release GUI edit before scripting.
+- O2D542 and O2D5xx: use `references/o2d542-connector.md` for diagnosis, backup, AF/AE and PCIC. For direct IP, fieldbus, firmware and factory service on the verified O2D542 AA, read `references/o2d542-headless-service.md`. Pin the hardware identity and keep one operator.
 - Master, sensor and IODD requests: follow the IO-Link sequence above. Select a named target with read-only permissions by default. The shared CLI, MCP server and loopback simulator are documented in `references/shared-connector.md`.
 - Local document evidence: use the user-configured verified index and selection manifest. Device behavior must be tied to the exact model and firmware.
 
