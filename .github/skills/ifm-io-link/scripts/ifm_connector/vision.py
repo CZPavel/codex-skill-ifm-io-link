@@ -29,7 +29,7 @@ import xmlrpc.client
 
 MAIN_PATH = "/api/rpc/v1/com.ifm.efector/"
 MAX_FRAME = 64 * 1024 * 1024
-MUTATIONS = frozenset({"application-copy", "application-activate", "application-delete",
+MUTATIONS = frozenset({"application-auto-imager", "application-copy", "application-activate", "application-delete",
                        "application-set", "application-import", "restore", "trigger", "monitor"})
 
 
@@ -256,17 +256,30 @@ class O2DAdapter:
             raise ValueError("Camera timeout must be greater than zero and at most 300 seconds")
         self.origin = f"http://{self.host}:{self.rpc_port}"
         self.source = config.get("source", "live")
+        self._mutation = None
 
     def capabilities(self):
+        from .auto_imager import VERIFIED_FIRMWARE
+
         return {"backend": "o2d", "model_scope": ["O2D542"],
-                "operations": ["identity", "diagnostics", "applications", "application-read", "backup",
+                "operations": ["identity", "diagnostics", "doctor", "applications", "application-read", "backup",
                                "result", "image", *sorted(MUTATIONS)],
                 "protocols": ["XML-RPC v1", "PCIC v3"],
+                "evidence": {
+                    "doctor": {"implemented": True, "offline_tested": True},
+                    "trigger_image": {"implemented": True, "offline_tested": True,
+                                      "live_firmware_o2d542_aa": ["1.25.9509", "1.33.30"]},
+                    "application-auto-imager": {"implemented": True, "offline_tested": True,
+                                                "live_firmware_o2d542_aa": sorted(VERIFIED_FIRMWARE)},
+                },
                 "limitations": ["Network changes and firmware flash require separately verified workflows",
                                 "Tool-specific contour editor is outside this API",
                                 "Result parsing depends on the configured PCIC schema"]}
 
     def _rpc(self, path, method, *args):
+        if self._mutation is not None and method in {"importConfig", "importApplication", "setParameter", "save", "switchApplication", "copyApplication", "deleteApplication", "changeNameAndDescription", "startCalculateAutofocus", "startCalculateExposureTime"}:
+            self._mutation["phase"] = method + "_request_sent"
+            self._mutation["request_sent"] = True
         transport = _Transport(self.timeout)
         proxy = xmlrpc.client.ServerProxy(self.origin + path, transport=transport,
                                          allow_none=True, use_builtin_types=True)
@@ -329,15 +342,22 @@ class O2DAdapter:
             import sys
             primary = sys.exc_info()[1]
             errors = []
+            cleanup = {"return_to_run": "NOT_REQUIRED", "cancel_session": "NOT_RUN"}
             if editing:
                 try:
                     self._rpc(path, "setOperatingMode", 0)
+                    cleanup["return_to_run"] = "PASS"
                 except Exception as error:
+                    cleanup["return_to_run"] = "FAIL"
                     errors.append(error)
             try:
                 self._rpc(path, "cancelSession")
+                cleanup["cancel_session"] = "PASS"
             except Exception as error:
+                cleanup["cancel_session"] = "FAIL"
                 errors.append(error)
+            if self._mutation is not None:
+                self._mutation["session_cleanup"] = cleanup
             if errors:
                 message = "Session cleanup failed: " + ", ".join(str(error) for error in errors)
                 if primary:
@@ -435,7 +455,19 @@ class O2DAdapter:
             try:
                 yield session, edit + "application/"
             finally:
-                self._rpc(edit, "stopEditingApplication")
+                import sys
+                primary = sys.exc_info()[1]
+                try:
+                    self._rpc(edit, "stopEditingApplication")
+                    if self._mutation is not None:
+                        self._mutation["stop_editing"] = "PASS"
+                except Exception as error:
+                    if self._mutation is not None:
+                        self._mutation["stop_editing"] = "FAIL"
+                    if primary:
+                        primary.add_note("Stop editing application failed: " + str(error))
+                    else:
+                        raise
 
     def _pcic(self):
         return PCICConnection(self.host, self.pcic_port, self.timeout)
@@ -522,19 +554,69 @@ class O2DAdapter:
             return result
 
     def execute(self, operation, args=None):
+        self._mutation = None
+        try:
+            return self._execute(operation, args)
+        except Exception as error:
+            context = self._mutation
+            if context is not None and context.get("request_sent"):
+                uncertain = isinstance(error, (TimeoutError, ConnectionError, OSError))
+                error.operation_context = {**context, "outcome": "unknown" if uncertain else "verification_failed",
+                                           "retry_safe": False,
+                                           "next_action": "Read actual application and parameter state before any further mutation"}
+            raise
+        finally:
+            self._mutation = None
+
+    def doctor(self, interface=None):
+        report = {"configured_host": self.host, "rpc_port": self.rpc_port,
+                  "pcic_port": self.pcic_port, "source": self.source, "reachable": False}
+        if interface:
+            report["discovery"] = discover(interface, timeout=min(self.timeout, 3))
+            expected = self.config.get("permissions", {})
+            matches = [item for item in report["discovery"]["devices"]
+                       if expected.get("mac") and item["mac"].replace(":", "").lower()
+                       == str(expected["mac"]).replace(":", "").replace("-", "").lower()]
+            report["identity_matches"] = matches
+            report["configured_address_matches_discovery"] = any(item["host"] == self.host for item in matches) if matches else None
+        try:
+            identity = self.identity()
+            report.update(reachable=True, identity=identity)
+            report["applications"] = self._rpc(MAIN_PATH, "getApplicationList")
+            report["application_state"] = "no_application" if not report["applications"] else "applications_present"
+            expected = self.config.get("permissions", {})
+            report["identity_matches_configuration"] = all(
+                str(identity.get(key, "")).lower().replace(":", "").replace("-", "")
+                == str(expected[key]).lower().replace(":", "").replace("-", "")
+                for key in ("model", "serial", "mac") if expected.get(key))
+        except (OSError, xmlrpc.client.Error) as error:
+            report["transport_error"] = str(error)
+            report["guidance"] = "Verify the laboratory interface/subnet and discovered MAC. A temporary Vision Assistant address expires on reboot. Update the named target only after confirming the same device."
+        return report
+
+    def _execute(self, operation, args=None):
         args = dict(args or {})
         if operation not in self.capabilities()["operations"]:
             raise ValueError(f"Unsupported O2D operation {operation}")
         if operation == "identity":
             return self.identity()
+        if operation == "doctor":
+            return self.doctor(args.get("interface"))
         if operation == "applications":
             return {"applications": self._rpc(MAIN_PATH, "getApplicationList")}
         if operation == "diagnostics":
             with self._pcic() as pcic:
-                values = {key: pcic.command(command).decode("utf-8", "replace") for key, command in
-                          [("network", "G?"), ("error", "E?"), ("commands", "H?"),
-                           ("schema", "C?"), ("applications", "A?"), ("statistics", "S?")]}
-            return {"identity": self.identity(), "pcic": values, "source": self.source, "timestamp": utc_now()}
+                values = {}
+                for key, command in [("network", "G?"), ("error", "E?"), ("commands", "H?"),
+                                     ("schema", "C?"), ("applications", "A?"), ("statistics", "S?")]:
+                    try:
+                        values[key] = pcic.command(command).decode("utf-8", "replace")
+                    except RuntimeError as error:
+                        values[key] = {"available": False, "error": str(error)}
+            applications = self._rpc(MAIN_PATH, "getApplicationList")
+            return {"identity": self.identity(), "pcic": values, "applications": applications,
+                    "application_state": "no_application" if not applications else "applications_present",
+                    "source": self.source, "timestamp": utc_now()}
         if operation == "backup":
             return self.backup(args["path"])
         if operation == "application-read":
@@ -555,9 +637,15 @@ class O2DAdapter:
             if "index" in args and operation in {"application-set", "application-copy", "application-delete"}:
                 plan["before"] = self.application_read(args["index"])
             return plan
-        self._authorize(operation)
+        authorized_identity = self._authorize(operation)
+        if operation in {"trigger", "monitor"}:
+            application = authorized_identity["parameters"].get("ActiveApplication")
+            if application is not None and str(application) in {"", "0", "-1"}:
+                raise ValueError("The camera has no active application")
+            context = {"identity": {key: authorized_identity[key] for key in ("model", "serial", "mac")},
+                       "application": {"index": application, "imager_index": int(args.get("image_id", 1))}}
         if operation == "trigger":
-            return self.trigger(bool(args.get("image", False)), args.get("image_id", 1))
+            return {**self.trigger(bool(args.get("image", False)), args.get("image_id", 1)), **context}
         if operation == "monitor":
             count, interval = int(args.get("count", 20)), float(args.get("interval", 0.1))
             if not 1 <= count <= 100 or not 0 <= interval <= 10:
@@ -573,10 +661,22 @@ class O2DAdapter:
                 results.append(self.trigger(bool(args.get("image", False)), args.get("image_id", 1)))
                 if index + 1 < count:
                     time.sleep(min(interval, max(0, deadline - time.monotonic())))
-            return {"results": results, "count": len(results), "requested_count": count,
+            return {**context, "results": results, "count": len(results), "requested_count": count,
                     "duration_limit_reached": len(results) < count,
                     "valid": bool(results) and all(item["valid"] for item in results)}
+        if operation == "application-auto-imager":
+            from .auto_imager import verify_request
+            verify_request(authorized_identity, args)
         backup = self._prebackup(args)
+        self._mutation = {"operation": operation,
+                          "identity": {key: authorized_identity[key] for key in ("model", "serial", "mac")},
+                          "phase": "backup_complete", "backup_path": backup["path"],
+                          "request_sent": False, "session_cleanup": {"cancel_session": "NOT_REQUIRED"}}
+        if operation == "application-auto-imager":
+            from .auto_imager import run
+            result = run(self, args)
+            result["backup"] = backup["path"]
+            return result
         if operation == "application-activate":
             self._rpc(MAIN_PATH, "switchApplication", int(args["index"]))
             self._wait(MAIN_PATH, "isConfigurationDone")

@@ -63,6 +63,7 @@ PDOut restore is disabled until a backup binds the process mode and map.
 ```powershell
 ifmctl network-discover --interface $LabIpv4 --timeout 3
 ifmctl --config $IfmConfig --target camera --json identity
+ifmctl --config $IfmConfig --target camera --json doctor --interface $LabIpv4
 ifmctl --config $IfmConfig --target camera --json applications
 ifmctl --config $IfmConfig --target camera --json backup --path $NewCameraBackup
 ifmctl --config $IfmConfig --target camera --json application-import --path $VerifiedApplication
@@ -75,6 +76,11 @@ This overwrites the selected sections. Check the effect with a fresh export
 and trigger after an import. An application copy or import has a new ID.
 Use the actual returned index and the updated list.
 
+An uncertain camera change reports `outcome: "unknown"`, `retry_safe: false`,
+the target identity, phase, backup path and session cleanup. Read back the
+device before choosing any further action. A camera with an empty inventory
+can answer identity and diagnostics while having no application to run.
+
 ## Codex MCP
 
 ```powershell
@@ -84,13 +90,20 @@ codex mcp add ifm -- $Python (Join-Path $SkillRoot 'scripts\ifmctl.py') --config
 codex mcp get ifm
 ```
 
-Use the listed tools such as `ifm_identity`, `ifm_applications`, `ifm_pdin`
+Use the listed tools such as `ifm_identity`, `ifm_doctor`, `ifm_applications`, `ifm_pdin`
 and `ifm_trigger`. MCP uses UTF-8 newline-delimited JSON-RPC on stdout and
 the same authorization as the CLI. Keep `apply` false for previews.
 MCP file arguments are restricted to `mcp.read_roots` and `mcp.write_roots`
 in the trusted config, the target `backup_dir`, or permitted profile paths.
 Relative MCP file arguments resolve inside the first allowed directory.
 Relative target data paths resolve against the config file.
+
+For `ifm_trigger` and `ifm_monitor`, set `image=true` to request evidence
+as native MCP image content. A supported frame requires a fresh completed
+result with `image_correlated: true`. The text and structured metadata omit
+pixel bytes. Valid OK/NOK results with missing evidence carry a warning
+and issue no additional trigger. CLI JSON retains the image payload for
+clients including Node-RED.
 
 ## Node-RED
 
@@ -100,5 +113,8 @@ to a target named `camera`. For the generated simulator config, use
 `sim-camera` in the Exec node instead. The fixed command receives no
 message-derived shell arguments. Manual Inject starts one inspection.
 The flow routes inspection JSON, correlated image Buffer plus metadata,
-and errors to separate outputs. `valid` marks fresh data and `ok` carries
-the inspection judgment. A fresh NOK inspection remains valid.
+and diagnostic messages to separate outputs. `valid` marks fresh data and
+`ok` carries the inspection judgment. Fresh OK and NOK results still flow
+when the image goes missing. The image output requires strict
+`image_correlated === true`. Missing or uncorrelated images produce a warning.
+Each explicit Inject launches at most one trigger.

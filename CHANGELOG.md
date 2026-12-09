@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- Add `doctor` to check the O2D target, identity pin, discovered address and application state.
+- Add guarded camera-side autofocus and automatic exposure with readback on the validated O2D542 firmware.
+- Require strict image correlation in Node-RED and MCP. Send correlated frames as native MCP image content and retain valid OK/NOK results with a warning when a frame is unavailable.
+- Preserve the identity, backup, phase and session cleanup in uncertain camera mutation errors across CLI and MCP.
+- Add Windows CI coverage for the distributed flow and connector interfaces.
+
 ## 1.2.0
 
 - Shared Python connector, `ifmctl`, MCP stdio server and standalone network simulator.

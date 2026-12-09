@@ -75,7 +75,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rpc-port", type=int, default=0)
     parser.add_argument("--pcic-port", type=int, default=0)
     parser.add_argument("--iot-scenario", choices=SCENARIOS, default="normal")
-    parser.add_argument("--vision-scenario", choices=("normal", "timeout", "disconnect", "stale", "error", "uncertain-import"), default="normal")
+    parser.add_argument(
+        "--vision-scenario",
+        choices=("normal", "timeout", "disconnect", "stale", "error", "uncertain-import", "uncertain-save"),
+        default="normal",
+    )
     parser.add_argument("--config-out", type=Path, help="Create a new target configuration for these listening ports")
     parser.add_argument("--duration", type=float, default=600, help="Maximum run time in seconds, up to 43200")
     args = parser.parse_args(argv)

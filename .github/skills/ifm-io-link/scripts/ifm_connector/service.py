@@ -21,6 +21,10 @@ INTEGER = {"type": "integer", "minimum": 0}
 INDEX = {"type": "integer", "minimum": 1, "maximum": 255}
 BOOLEAN = {"type": "boolean"}
 PROPERTIES = {
+    "roi": {"type": "object", "properties": {name: {"type": "number"} for name in ("center_x", "center_y", "width", "height")}, "required": ["center_x", "center_y", "width", "height"], "additionalProperties": False},
+    "min_gain": {"type": "number", "minimum": 1, "maximum": 16},
+    "max_gain": {"type": "number", "minimum": 1, "maximum": 16},
+    "saturated_ratio": {"type": "number", "minimum": 0.000001, "maximum": 0.999999},
     "index": INDEX,
     "name": STRING,
     "path": STRING,
@@ -71,7 +75,7 @@ PROPERTIES = {
 # Each public operation has a closed argument schema. Backend-specific checks
 # (IODD access, export format, parameter limits and identity) stay in the adapter.
 OPERATION_ARGUMENTS = {
-    "identity": (), "capabilities": (), "diagnostics": (),
+    "identity": (), "capabilities": (), "diagnostics": (), "doctor": ("interface",),
     "master-identity": (), "api-identity": (), "discover": (),
     "pdin": ("port", "port_path", "profile", "selector", "mode_values"),
     "pdout": ("port", "port_path"),
@@ -85,6 +89,7 @@ OPERATION_ARGUMENTS = {
     "application-copy": ("index", "name", "description"), "application-activate": ("index",),
     "application-delete": ("index",),
     "application-set": ("index", "parameters", "imager_index"),
+    "application-auto-imager": ("index", "imager_index", "roi", "min_gain", "max_gain", "saturated_ratio", "duration"),
     "application-import": ("path",),
     "trigger": ("image", "image_id"), "result": (), "image": ("image_id",),
     "monitor": ("count", "interval", "duration", "image", "image_id"),
@@ -98,14 +103,14 @@ REQUIRED_ARGUMENTS = {
     "backup": ("path",), "restore": ("path",),
     "application-read": ("index",), "application-copy": ("index", "name"),
     "application-activate": ("index",), "application-delete": ("index",),
-    "application-set": ("index", "parameters"), "application-import": ("path",),
+    "application-set": ("index", "parameters"), "application-auto-imager": ("index", "roi"), "application-import": ("path",),
     "decode": ("selector", "hex"), "iodd": ("path",),
     "network-discover": ("interface",),
 }
 MUTATIONS = frozenset({
     "isdu-write", "pdout-write", "restore", "application-copy",
     "application-activate", "application-delete", "application-set",
-    "application-import", "trigger", "monitor",
+    "application-import", "application-auto-imager", "trigger", "monitor",
 })
 OFFLINE_OPERATIONS = frozenset({"targets", "decode", "iodd", "network-discover"})
 
@@ -371,4 +376,9 @@ def error_result(operation: str, exc: Exception, target: str | None = None) -> t
         code = EXIT_DEVICE
     else:
         code = EXIT_VALIDATION
-    return {"ok": False, "operation": operation, "target": target, "error": {"message": str(exc), "exit_code": code}, "data": None}, code
+    details = {"message": str(exc), "exit_code": code}
+    if getattr(exc, "__notes__", None):
+        details["notes"] = list(exc.__notes__)
+    if getattr(exc, "operation_context", None):
+        details.update(exc.operation_context)
+    return {"ok": False, "operation": operation, "target": target, "error": details, "data": None}, code
